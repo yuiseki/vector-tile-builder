@@ -32,6 +32,7 @@ Set them in `.env`, or on the command line like `make TILE_FORMAT=zxy`.
 | `ADMIN` | Name of an administrative boundary in OpenStreetMap. Only used with `CLIP_TO_ADMIN=true` |
 | `BASE_PATH` | URL where `docs` is served, with a trailing slash |
 | `TILES_URL` | URL of the `zxy` directory, with a trailing slash. Only used with `TILE_FORMAT=zxy` |
+| `START_VIEW` | Where the map starts, as `zoom/latitude/longitude`, such as `11/35.68/139.76`. Shows the whole region if empty |
 | `PORT` | Port of `make start` |
 
 `make` rebuilds the map when a setting changes. The downloaded OpenStreetMap data is kept: run `make clean-all` to download it again.

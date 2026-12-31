@@ -8,6 +8,9 @@ TILE_FORMAT ?= pmtiles
 # Set to `true` to keep only the part of REGION that is inside ADMIN.
 CLIP_TO_ADMIN ?= false
 
+# Where the map starts, as zoom/latitude/longitude. Shows the whole region if empty.
+START_VIEW ?=
+
 # tilemaker 3.2.0
 TILEMAKER_IMAGE ?= ghcr.io/systemed/tilemaker@sha256:71f65be841445a69bae9bbb1fd30cd2809686d705d3f47682508f8a33851d51c
 TILEMAKER_FLAGS ?= --skip-integrity
@@ -71,7 +74,7 @@ FORCE:
 # Changes only when a setting changes, so that everything is rebuilt then.
 $(params): FORCE
 	@mkdir -p $(@D)
-	@echo '$(REGION)|$(ADMIN)|$(CLIP_TO_ADMIN)|$(TILE_FORMAT)|$(BASE_PATH)|$(TILES_URL)' > $@.new
+	@echo '$(REGION)|$(ADMIN)|$(CLIP_TO_ADMIN)|$(TILE_FORMAT)|$(BASE_PATH)|$(TILES_URL)|$(START_VIEW)' > $@.new
 	@if cmp -s $@.new $@; then rm $@.new; else mv $@.new $@; fi
 
 
@@ -187,6 +190,10 @@ $(stylejson): style.yml $(wildcard layers/*.yml) $(params)
 		-e 's|http://localhost:5000/tiles.json|$(source_url)|g' \
 		-e 's|http://localhost:5000/|$(BASE_PATH)|g' \
 		$@
+ifneq ($(strip $(START_VIEW)),)
+	jq -c '("$(START_VIEW)" | split("/") | map(tonumber)) as [$$zoom, $$lat, $$lon] | .zoom = $$zoom | .center = [$$lon, $$lat]' $@ > $@.new
+	mv $@.new $@
+endif
 
 
 #

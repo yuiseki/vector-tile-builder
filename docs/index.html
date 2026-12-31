@@ -46,10 +46,12 @@
       };
 
       const style = await fetchJson("./style.json");
+      const bounds = await getBounds(style.sources.openmaptiles.url);
       const map = new maplibregl.Map({
         container: "map",
         style,
-        bounds: await getBounds(style.sources.openmaptiles.url),
+        // START_VIEW in the Makefile sets the center and zoom of the style.
+        ...(style.center ? {} : { bounds }),
         hash: true,
         attributionControl: {
           compact: false,
