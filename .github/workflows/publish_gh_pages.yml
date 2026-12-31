@@ -25,6 +25,14 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/configure-pages@v6
         id: pages
+      # Geofabrik can not be reached from some runners, so download once a week.
+      - name: Get the week
+        id: week
+        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: tmp/osm
+          key: osm-${{ hashFiles('.env') }}-${{ steps.week.outputs.week }}
       - name: make
         env:
           BASE_URL: ${{ steps.pages.outputs.base_url }}
