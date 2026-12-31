@@ -35,4 +35,9 @@ So you MUST NOT choose very large `REGION`.
 You can ignore `BASE_PATH`, `TILES_URL` and `PORT` values when you deploy vector tile maps to GitHub Pages.  
 Those value will only use when launch local vector tile server.
 
+## Choose where the map starts (optional)
+
+The map shows the whole region at first.  
+To start somewhere else, open `Settings` > `Secrets and variables` > `Actions` > `Variables`, and add `START_VIEW` as `zoom/latitude/longitude`, such as `11/35.68/139.76`.
+
 ## See your GitHub Pages

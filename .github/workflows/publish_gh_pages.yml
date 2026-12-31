@@ -28,6 +28,7 @@ jobs:
       - name: make
         env:
           BASE_URL: ${{ steps.pages.outputs.base_url }}
+          START_VIEW: ${{ vars.START_VIEW }}
         run: make BASE_PATH="$BASE_URL/" TILES_URL="$BASE_URL/zxy/"
       - uses: actions/upload-pages-artifact@v5
         with:

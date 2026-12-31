@@ -47,3 +47,8 @@ test("an unknown TILE_FORMAT is an error", () => {
   assert.notEqual(status, 0);
   assert.match(stderr, /TILE_FORMAT must be/);
 });
+
+test("START_VIEW is written to the style only when it is set", () => {
+  assert.match(plan("START_VIEW=11/35.68/139.76").stdout, /"11\/35\.68\/139\.76" \| split/);
+  assert.doesNotMatch(plan("START_VIEW=").stdout, /split/);
+});
