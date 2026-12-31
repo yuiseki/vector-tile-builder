@@ -14,22 +14,24 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy:
-      matrix:
-        format: [pmtiles, zxy]
     steps:
       - uses: actions/checkout@v7
       - run: node --test
-      - name: Build a small region
-        run: >
-          make TILE_FORMAT=${{ matrix.format }} REGION=europe/andorra
-          BASE_PATH=http://localhost:5000/ TILES_URL=http://localhost:5000/zxy/
-      - name: Check the output
+      # Geofabrik can not be reached from some runners, so keep the data.
+      - uses: actions/cache@v6
+        with:
+          path: tmp/osm
+          key: osm-ci-andorra
+      - name: Build PMTiles of a small region
         run: |
-          jq -e '.layers | length > 0' docs/style.json
-          if [ "${{ matrix.format }}" = zxy ]; then
-            jq -e '.vector_layers | length > 0' docs/tiles.json
-            test -n "$(find docs/zxy/14 -name '*.pbf' -print -quit)"
-          else
-            test "$(head -c 7 docs/region.pmtiles)" = PMTiles
-          fi
+          make TILE_FORMAT=pmtiles REGION=europe/andorra \
+            BASE_PATH=http://localhost:5000/ TILES_URL=http://localhost:5000/zxy/
+          test "$(head -c 7 docs/region.pmtiles)" = PMTiles
+          jq -e '.sources.openmaptiles.url | startswith("pmtiles://")' docs/style.json
+      - name: Build separate tiles from the same data
+        run: |
+          make TILE_FORMAT=zxy REGION=europe/andorra \
+            BASE_PATH=http://localhost:5000/ TILES_URL=http://localhost:5000/zxy/
+          jq -e '.vector_layers | length > 0' docs/tiles.json
+          jq -e '.sources.openmaptiles.url | endswith("/tiles.json")' docs/style.json
+          test -n "$(find docs/zxy/14 -name '*.pbf' -print -quit)"

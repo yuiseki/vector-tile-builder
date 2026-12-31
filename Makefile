@@ -104,6 +104,9 @@ $(region_pbf):
 	curl \
 		--location \
 		--continue-at - \
+		--retry 5 \
+		--retry-delay 20 \
+		--retry-all-errors \
 		--fail \
 		--output $@.part \
 		https://download.geofabrik.de/$(REGION)-latest.osm.pbf
