@@ -9,8 +9,8 @@
 
 - Click `Use this template`
 - Decide name of your maps
+- Update GitHub Pages settings of repository
 - Edit `.env`
-- Update GitHub Page settings of repository
 
 ## Click `Use this template` button of this repository
 
@@ -18,6 +18,11 @@
 
 Decide the name of repository of your new maps.  
 This name will use the URL of the GitHub Pages.
+
+## Update repository settings
+
+You MUST do this before the first build, or the workflow fails.  
+Open `Settings` > `Pages`, and choose `GitHub Actions` as the `Source`.
 
 ## Edit and commit `.env` on GitHub
 
@@ -27,14 +32,7 @@ When you commit changes to `main` branch, GitHub Actions will automatically runs
 NOTE: **GitHub Pages has 1GB size limits.**  
 So you MUST NOT choose very large `REGION`.
 
-You can ignore `TILES_URL` and `PORT` values when you deploy vector tile maps to GitHub Pages.  
+You can ignore `BASE_PATH`, `TILES_URL` and `PORT` values when you deploy vector tile maps to GitHub Pages.  
 Those value will only use when launch local vector tile server.
-
-## Update repository settings
-
-Don't forget: You MUST change settings of your repository about GitHub Pages.  
-Choose `gh-pages` branch and save.
-
-[![Image from Gyazo](https://i.gyazo.com/6632ad1298122502b18cfc4d151b330a.png)](https://gyazo.com/6632ad1298122502b18cfc4d151b330a)
 
 ## See your GitHub Pages

@@ -4,24 +4,33 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
 
 jobs:
   publish_gh_pages:
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 1
+      - uses: actions/configure-pages@v6
+        id: pages
       - name: make
-        run: make docker-pull && make
-      - name: Fix tiles.json
-        run: |
-          USER_NAME=$(echo $GITHUB_REPOSITORY | awk -F/ '{print $1}')
-          REPO_NAME=$(echo $GITHUB_REPOSITORY | awk -F/ '{print $2}')
-          sed "s|http://localhost:5000/|https://$USER_NAME.github.io/$REPO_NAME/|g" -i docs/tiles.json
-          sed "s|http://localhost:5000/|https://$USER_NAME.github.io/$REPO_NAME/|g" -i docs/style.json
-      - name: Publish to GitHub Pages
-        uses: peaceiris/actions-gh-pages@v4
+        env:
+          BASE_URL: ${{ steps.pages.outputs.base_url }}
+        run: make BASE_PATH="$BASE_URL/" TILES_URL="$BASE_URL/zxy/"
+      - uses: actions/upload-pages-artifact@v5
         with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./docs
+          path: docs
+      - uses: actions/deploy-pages@v5
+        id: deployment
