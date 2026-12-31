@@ -1,72 +1,14 @@
-FROM ubuntu:latest
+# Tools for `make start` and CLIP_TO_ADMIN. The tiles are made by the tilemaker image.
+FROM node:24-bookworm-slim
 
-ARG DEBIAN_FRONTEND=noninteractive
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends osmctools \
+  && rm -rf /var/lib/apt/lists/*
 
-RUN apt-get update
-
-RUN apt-get -y install \
-    sudo \
-    curl \
-    git \
-    vim \
-    jq \
-    sqlite3
-
-RUN apt-get -y install \
-    build-essential \
-    gcc \
-    g++ \
-    make \
-    python3 \
-    python-is-python3 \
-    libsqlite3-dev \
-    zlib1g-dev
-
-RUN apt-get -y install \
-    gdal-bin \
-    osm2pgsql \
-    osmosis \
-    osmium-tool \
-    osmctools
-
-WORKDIR /app
-
-# dependencies for tilemaker
-RUN apt-get -y install \
-    libboost-dev \
-    libboost-filesystem-dev \
-    libboost-iostreams-dev \
-    libboost-program-options-dev \
-    libboost-system-dev \
-    lua5.1 \
-    liblua5.1-0-dev \
-    libprotobuf-dev \
-    libshp-dev \
-    protobuf-compiler \
-    rapidjson-dev
-
-RUN git clone --depth 1 https://github.com/systemed/tilemaker &&\
-  cd tilemaker; make -j 3; make install; cd .. &&\
-  cp tilemaker/resources/config-openmaptiles.json ./config.json &&\
-  cp tilemaker/resources/process-openmaptiles.lua ./process.lua &&\
-  rm -rf tilemaker
-
-RUN git clone --depth 1 https://github.com/felt/tippecanoe &&\
-  cd tippecanoe; make -j 3; make install &&\
-  cd ..; rm -rf tippecanoe
-
-RUN curl -Ls https://deb.nodesource.com/setup_18.x | bash
-RUN apt-get update && apt-get install -y nodejs \
-      && rm -rf /var/lib/apt/lists/*
-
-WORKDIR /tmp
-
-RUN npm i -g http-server
-RUN npm i -g mbtiles2tilejson
-RUN npm i -g osmtogeojson
-RUN npm i -g geojson2poly
-RUN git clone --depth 1 https://github.com/unvt/charites &&\
-  cd charites; npm ci; npm run build; npm install -g .
+RUN npm install --global \
+  http-server@14.1.1 \
+  osmtogeojson@3.0.0-beta.5 \
+  geojson2poly@0.0.2
 
 WORKDIR /app
 

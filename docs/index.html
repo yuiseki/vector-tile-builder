@@ -1,19 +1,15 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Vector tile builder Demo</title>
-    <!-- maplibre-gl -->
-    <script src="./maplibre-gl/v1.15.2/maplibre-gl.js"></script>
-    <link href="./maplibre-gl/v1.15.2/maplibre-gl.css" rel="stylesheet" />
-    <!-- watergis/maplibre-gl-legend -->
-    <script src="./watergis/maplibre-gl-legend/v1.2.8/maplibre-gl-legend.js"></script>
+    <link href="./maplibre-gl/v6.23.1/maplibre-gl.css" rel="stylesheet" />
     <link
-      href="./watergis/maplibre-gl-legend/v1.2.8/maplibre-gl-legend.css"
+      href="./watergis/maplibre-gl-legend/v4.2.1/maplibre-gl-legend.css"
       rel="stylesheet"
     />
+    <script src="./pmtiles/v4.5.0/pmtiles.js"></script>
     <style>
       html,
       body,
@@ -28,47 +24,55 @@
 
   <body>
     <div id="map"></div>
-    <script>
-      (async () => {
-        let map;
-        const res = await fetch("./tiles.json");
-        const tilejson = await res.json();
-        const bounds = tilejson.bounds;
-        const center = tilejson.center
-          ? tilejson.center
-          : [(bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2];
-        const zoom = (tilejson.minzoom + tilejson.maxzoom) / 2;
-        console.log(center, zoom);
-        map = new maplibregl.Map({
-          container: "map",
-          style: "./style.json",
-          center: center,
-          zoom: zoom,
-          hash: true,
-        });
+    <script type="module">
+      import * as maplibregl from "./maplibre-gl/v6.23.1/maplibre-gl.mjs";
+      import { MaplibreLegendControl } from "./watergis/maplibre-gl-legend/v4.2.1/maplibre-gl-legend.es.js";
 
-        map.addControl(new maplibregl.NavigationControl(), "top-right");
-        map.addControl(
-          new maplibregl.AttributionControl({
-            compact: false,
-            customAttribution:
-              "Style © <a href='http://openmaptiles.org/'>OpenMapTiles</a> | " +
-              "Data © <a href='http://www.openstreetmap.org/copyright'>OpenStreetMap contributors</a>",
-          })
-        );
-        map.addControl(
-          new MaplibreLegendControl(
-            {},
-            {
-              showDefault: false,
-              showCheckbox: true,
-              onlyRendered: true,
-              reverseOrder: true,
-            }
-          ),
-          "bottom-left"
-        );
-      })();
+      const { PMTiles, Protocol } = window.pmtiles;
+      const protocol = new Protocol();
+      maplibregl.addProtocol("pmtiles", protocol.tile);
+
+      const fetchJson = async (url) => (await fetch(url)).json();
+
+      // TILE_FORMAT in the Makefile decides whether this is PMTiles or TileJSON.
+      const getBounds = async (url) => {
+        if (!url.startsWith("pmtiles://")) {
+          return (await fetchJson(url)).bounds;
+        }
+        const archive = new PMTiles(url.replace("pmtiles://", ""));
+        protocol.add(archive);
+        const { minLon, minLat, maxLon, maxLat } = await archive.getHeader();
+        return [minLon, minLat, maxLon, maxLat];
+      };
+
+      const style = await fetchJson("./style.json");
+      const map = new maplibregl.Map({
+        container: "map",
+        style,
+        bounds: await getBounds(style.sources.openmaptiles.url),
+        hash: true,
+        attributionControl: {
+          compact: false,
+          customAttribution:
+            "Style © <a href='https://openmaptiles.org/'>OpenMapTiles</a> | " +
+            "Data © <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap contributors</a>",
+        },
+      });
+      window.map = map;
+
+      map.addControl(new maplibregl.NavigationControl(), "top-right");
+      map.addControl(
+        new MaplibreLegendControl(
+          {},
+          {
+            showDefault: false,
+            showCheckbox: true,
+            onlyRendered: true,
+            reverseOrder: true,
+          }
+        ),
+        "bottom-left"
+      );
     </script>
   </body>
 </html>

@@ -1,91 +1,100 @@
 include .env
 
+# How the tiles are published:
+#   pmtiles  one file, docs/region.pmtiles (default)
+#   zxy      one file per tile, docs/zxy/{z}/{x}/{y}.pbf, with docs/tiles.json
+TILE_FORMAT ?= pmtiles
+
+# Set to `true` to keep only the part of REGION that is inside ADMIN.
+CLIP_TO_ADMIN ?= false
+
+# tilemaker 3.2.0
+TILEMAKER_IMAGE ?= ghcr.io/systemed/tilemaker@sha256:71f65be841445a69bae9bbb1fd30cd2809686d705d3f47682508f8a33851d51c
+TILEMAKER_FLAGS ?= --skip-integrity
+NODE_IMAGE ?= node:24-alpine
+CHARITES_VERSION ?= 2.1.16
+
+ifeq ($(filter $(TILE_FORMAT),pmtiles zxy),)
+$(error TILE_FORMAT must be `pmtiles` or `zxy`, not `$(TILE_FORMAT)`)
+endif
+
 .DELETE_ON_ERROR:
 
+params = tmp/build.params
 region_pbf = tmp/osm/$(REGION)-latest.osm.pbf
-admin_osmjson = tmp/$(ADMIN).osm.json
-admin_geojson = tmp/$(ADMIN).geojson
-admin_poly = tmp/$(ADMIN).poly
-admin_pbf = tmp/$(ADMIN).pbf
-mbtiles = tmp/region.mbtiles
-tilejson = docs/tiles.json
+admin_osmjson = tmp/admin.osm.json
+admin_geojson = tmp/admin.geojson
+admin_poly = tmp/admin.poly
+admin_pbf = tmp/admin.osm.pbf
 stylejson = docs/style.json
-zxy_metadata = docs/zxy/metadata.json
-pmtiles = tmp/region.pmtiles
-pmtiles_docs = docs/region.pmtiles
-pmtiles_stylejson = docs/style.pmtiles.json
+pmtiles = docs/region.pmtiles
+tilejson = docs/tiles.json
+zxy_config = tmp/config-zxy.json
 
-targets = \
+input_pbf = $(if $(filter true,$(CLIP_TO_ADMIN)),$(admin_pbf),$(region_pbf))
+tiles = $(if $(filter zxy,$(TILE_FORMAT)),$(tilejson),$(pmtiles))
+source_url = $(if $(filter zxy,$(TILE_FORMAT)),$(BASE_PATH)tiles.json,pmtiles://$(BASE_PATH)region.pmtiles)
+
+# Write files as the current user, not as root.
+docker_run = docker run --rm --user $(shell id -u):$(shell id -g)
+
+fonts = \
 	docs/openmaptiles/fonts/Open\ Sans\ Bold/0-255.pbf \
 	docs/openmaptiles/fonts/Open\ Sans\ Italic/0-255.pbf \
-	docs/openmaptiles/fonts/Open\ Sans\ Regular/0-255.pbf \
-	$(region_pbf) \
-	$(admin_osmjson) \
-	$(admin_geojson) \
-	$(admin_poly) \
-	$(admin_pbf) \
-	$(mbtiles) \
-	$(tilejson) \
-	$(zxy_metadata) \
-	$(stylejson)
+	docs/openmaptiles/fonts/Open\ Sans\ Regular/0-255.pbf
 
-all: $(targets)
+.PHONY: all
+all: $(fonts) $(tiles) $(stylejson)
 
+.PHONY: clean
 clean:
-	sudo chmod 777 -R tmp
-	rm -rf docs/zxy/*
-	rm -f $(mbtiles)
-	rm -f $(stylejson)
-	rm -f $(tilejson)
-	rm -f $(pmtiles)
-	rm -f $(pmtiles_docs)
-	rm -f $(pmtiles_stylejson)
+	rm -rf docs/zxy
+	rm -f $(pmtiles) $(tilejson) $(stylejson)
+	rm -f $(params) $(zxy_config)
+	rm -f $(admin_osmjson) $(admin_geojson) $(admin_poly) $(admin_pbf)
 
+# Also remove the downloaded OpenStreetMap data and the unpacked fonts
+.PHONY: clean-all
 clean-all: clean
-	sudo chmod 777 -R tmp
-	rm -f $(admin_osmjson)
-	rm -f $(admin_geojson)
-	rm -f $(admin_poly)
-	rm -f $(admin_pbf)
-	rm -f $(mbtiles)
-	rm -f $(tilejson)
-	rm -f $(stylejson)
-	rm -f $(pmtiles)
-	rm -f $(pmtiles_docs)
-	rm -f $(pmtiles_stylejson)
-	rm -rf tmp/zxy/*
-	rm -rf docs/zxy/*
+	rm -rf tmp/osm
 	rm -rf docs/openmaptiles/fonts/Open\ Sans\ Bold
 	rm -rf docs/openmaptiles/fonts/Open\ Sans\ Italic
 	rm -rf docs/openmaptiles/fonts/Open\ Sans\ Regular
+
+.PHONY: test
+test:
+	node --test
+
+.PHONY: FORCE
+FORCE:
+
+# Changes only when a setting changes, so that everything is rebuilt then.
+$(params): FORCE
+	@mkdir -p $(@D)
+	@echo '$(REGION)|$(ADMIN)|$(CLIP_TO_ADMIN)|$(TILE_FORMAT)|$(BASE_PATH)|$(TILES_URL)' > $@.new
+	@if cmp -s $@.new $@; then rm $@.new; else mv $@.new $@; fi
 
 
 #
 # docker
 #
-# Pull `yuiseki/vector-tile-builder` docker image if not exists
-.PHONY: docker-pull
-docker-pull:
-	docker image inspect yuiseki/vector-tile-builder:latest > /dev/null || docker pull yuiseki/vector-tile-builder:latest
-	docker image inspect yuiseki/go-pmtiles:latest > /dev/null || docker pull yuiseki/go-pmtiles:latest
+# `yuiseki/vector-tile-builder` is only needed for `make start` and CLIP_TO_ADMIN
 
-.PHONY: docker-pull-all
-docker-pull-all:
-	docker image inspect maptiler/tileserver-gl:latest > /dev/null || docker pull maptiler/tileserver-gl:latest
-
-# Build `yuiseki/vector-tile-builder` docker image if not exists
+# Build `yuiseki/vector-tile-builder` docker image
 .PHONY: docker-build
 docker-build:
-	docker image inspect yuiseki/vector-tile-builder:latest > /dev/null || docker build . -t yuiseki/vector-tile-builder:latest
-	docker image inspect yuiseki/go-pmtiles:latest > /dev/null || docker build -t yuiseki/go-pmtiles:latest github.com/protomaps/go-pmtiles#main
+	docker build . -t yuiseki/vector-tile-builder:latest
 
 # Push `yuiseki/vector-tile-builder` docker image to docker hub
 # MEMO: require `docker login`
 .PHONY: docker-push
 docker-push:
 	docker push yuiseki/vector-tile-builder:latest
-	docker push yuiseki/go-pmtiles:latest
 
+
+#
+# OpenStreetMap data
+#
 # Download OpenStreetMap data as Protocolbuffer Binary format file
 $(region_pbf):
 	mkdir -p $(@D)
@@ -93,133 +102,96 @@ $(region_pbf):
 		--location \
 		--continue-at - \
 		--fail \
-		--output $(region_pbf) \
+		--output $@.part \
 		https://download.geofabrik.de/$(REGION)-latest.osm.pbf
+	mv $@.part $@
 
-QUERY = data=[out:json][timeout:30000]; relation["name:en"="$(ADMIN)"]; out geom;
-$(admin_osmjson):
+QUERY = data=[out:json][timeout:30000]; relation["boundary"="administrative"][~"^name(:en)?$$"~"^$(ADMIN)$$"]; out geom;
+$(admin_osmjson): $(params)
 	curl 'https://overpass-api.de/api/interpreter' \
 		--user-agent 'vector-tile-builder (https://github.com/yuiseki/vector-tile-builder)' \
 		--retry 5 \
 		--retry-delay 30 \
 		--fail \
-		--data-urlencode '$(QUERY)' > $(admin_osmjson)
+		--data-urlencode '$(QUERY)' > $@
+	@jq -e '.elements | length > 0' $@ > /dev/null \
+		|| { echo 'error: no administrative boundary named "$(ADMIN)" was found' >&2; exit 1; }
 
-$(admin_geojson):
-	docker run \
-		-i \
-		--rm \
+$(admin_geojson): $(admin_osmjson)
+	$(docker_run) \
 		--mount type=bind,source=$(CURDIR)/tmp,target=/tmp \
 		yuiseki/vector-tile-builder:latest \
 			bash -c "\
 				osmtogeojson /$(admin_osmjson) > /$(admin_geojson) \
 			"
 
-$(admin_poly):
-	docker run \
-		-i \
-		--rm \
+$(admin_poly): $(admin_geojson)
+	$(docker_run) \
 		--mount type=bind,source=$(CURDIR)/tmp,target=/tmp \
 		yuiseki/vector-tile-builder:latest \
 			geojson2poly /$(admin_geojson) /$(admin_poly)
 
-$(admin_pbf):
-	docker run \
-		-i \
-		--rm \
+$(admin_pbf): $(admin_poly) $(region_pbf)
+	$(docker_run) \
 		--mount type=bind,source=$(CURDIR)/tmp,target=/tmp \
 		yuiseki/vector-tile-builder:latest \
-			osmconvert /$(region_pbf) -B="/$(admin_poly)" --complete-ways -o=/$(admin_pbf)
+			osmconvert /$(region_pbf) -t=/tmp/osmconvert_tempfile -B="/$(admin_poly)" --complete-ways -o=/$(admin_pbf)
 
 
 #
 # tilemaker
 #
-# Convert Protocolbuffer Binary format file to MBTiles format file
-$(mbtiles):
-	mkdir -p $(@D)
-	docker run \
-		-i \
-		--rm \
-		--mount type=bind,source=$(CURDIR)/tmp,target=/tmp \
-		yuiseki/vector-tile-builder:latest \
-			tilemaker \
-				--threads 3 \
-				--skip-integrity \
-				--input /$(region_pbf) \
-				--output /$(mbtiles)
+# Convert Protocolbuffer Binary format file to PMTiles format file
+$(pmtiles): $(input_pbf) $(params)
+	rm -f $@
+	$(docker_run) \
+		--mount type=bind,source=$(CURDIR),target=/data \
+		$(TILEMAKER_IMAGE) \
+			$(TILEMAKER_FLAGS) \
+			--input /data/$(input_pbf) \
+			--output /data/$@
 
+# Static servers such as GitHub Pages can not send `Content-Encoding: gzip` for tiles
+$(zxy_config): $(params)
+	$(docker_run) --entrypoint cat $(TILEMAKER_IMAGE) config.json \
+		| sed 's/"compress": *"gzip"/"compress": "none"/' > $@
+	grep -q '"compress": "none"' $@
 
-# Generate TileJSON format file from MBTiles format file
-$(tilejson):
-	mkdir -p $(@D)
-	docker run \
-		-i \
-		--rm \
-		--mount type=bind,source=$(CURDIR)/tmp,target=/tmp \
-		yuiseki/vector-tile-builder:latest \
-			mbtiles2tilejson \
-				/tmp/region.mbtiles \
-				--url $(TILES_URL) > docs/tiles.json
-	sed "s|http://localhost:5000/|$(BASE_PATH)|g" -i docs/tiles.json
-
-
-#
-# tippecanoe
-#
-# Split MBTiles format file to zxy orderd Protocolbuffer Binary format files
-$(zxy_metadata):
-	mkdir -p $(@D)
-	docker run \
-		-i \
-		--rm \
-		--mount type=bind,source=$(CURDIR)/tmp,target=/tmp \
-		yuiseki/vector-tile-builder:latest \
-			tile-join \
-				--force \
-				--no-tile-compression \
-				--no-tile-size-limit \
-				--no-tile-stats \
-				--output-to-directory=/tmp/zxy \
-				/$(mbtiles)
-	cp -r tmp/zxy docs/
+# Convert Protocolbuffer Binary format file to zxy ordered files and TileJSON
+$(tilejson): $(input_pbf) $(zxy_config) $(params)
+	rm -rf docs/zxy
+	mkdir -p docs/zxy
+	$(docker_run) \
+		--mount type=bind,source=$(CURDIR),target=/data \
+		$(TILEMAKER_IMAGE) \
+			$(TILEMAKER_FLAGS) \
+			--input /data/$(input_pbf) \
+			--output /data/docs/zxy \
+			--config /data/$(zxy_config) \
+			--process process.lua
+	jq -c '.tiles = ["$(TILES_URL){z}/{x}/{y}.pbf"]' docs/zxy/metadata.json > $@
 
 
 #
 # charites
 #
 # Generate style.json from style.yml
-$(stylejson):
-	docker run \
-		-i \
-		--rm \
-		--mount type=bind,source=$(CURDIR)/,target=/app \
-		yuiseki/vector-tile-builder:latest \
-			charites build style.yml docs/style.json
-	sed "s|http://localhost:5000/|$(BASE_PATH)|g" -i docs/style.json
+$(stylejson): style.yml $(wildcard layers/*.yml) $(params)
+	$(docker_run) \
+		--env HOME=/tmp \
+		--mount type=bind,source=$(CURDIR),target=/app \
+		--workdir /app \
+		$(NODE_IMAGE) \
+			npx --yes @unvt/charites@$(CHARITES_VERSION) build style.yml $@
+	sed -i \
+		-e 's|http://localhost:5000/tiles.json|$(source_url)|g' \
+		-e 's|http://localhost:5000/|$(BASE_PATH)|g' \
+		$@
 
 
 #
-# go-pmtiles
+# fonts
 #
-# Convert MBTiles format file to PMtiles format file
-$(pmtiles):
-	mkdir -p $(@D)
-	docker run \
-		-i \
-		--rm \
-		--mount type=bind,source=$(CURDIR)/tmp,target=/tmp \
-		yuiseki/go-pmtiles \
-			convert /$(mbtiles) /$(pmtiles)
-
-$(pmtiles_docs): $(pmtiles)
-	cp -f $(pmtiles) $(pmtiles_docs)
-
-$(pmtiles_stylejson): $(stylejson)
-	cp -f $(stylejson) $(pmtiles_stylejson)
-	sed "s|$(BASE_PATH)tile.json|pmtiles://$(BASE_PATH)region.pmtiles|g" -i $(pmtiles_stylejson)
-
-
 docs/openmaptiles/fonts/Open\ Sans\ Bold/0-255.pbf:
 	cd docs/openmaptiles/fonts && unzip Open\ Sans\ Bold.zip
 	chmod 777 -R docs/openmaptiles/fonts

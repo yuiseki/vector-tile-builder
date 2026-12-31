@@ -1,0 +1,2002 @@
+@charset "UTF-8";/*
+ * Styles of the legend panel (`LegendPanel.svelte`).
+ *
+ * They are global (not scoped to the components) and use the class names of maplibre-gl-legend,
+ * so the rules and custom properties overriding them keep working. Override the custom properties
+ * on `.maplibregl-legend-list` to restyle the panel.
+ *
+ * The rules prefixed by `.maplibregl-ctrl-group` override the styles of the buttons of MapLibre
+ * controls: the panel is shown in a `.maplibregl-ctrl.maplibregl-ctrl-group` element.
+ */
+
+/*
+ * Customizable properties.
+ * Override any of these on `.maplibregl-legend-list` (or a more specific selector) to restyle the control.
+ * Icons are used as CSS masks, so only their shape matters; their color comes from the color properties.
+ */
+.maplibregl-legend-list {
+	/* Lucide "eye": shown when a layer is visible */
+	--maplibregl-legend-icon-visible: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");
+	/* Lucide "eye-off": shown when a layer is hidden */
+	--maplibregl-legend-icon-hidden: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49'/%3E%3Cpath d='M14.084 14.158a3 3 0 0 1-4.242-4.242'/%3E%3Cpath d='M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143'/%3E%3Cpath d='m2 2 20 20'/%3E%3C/svg%3E");
+	/* Lucide "x": the close button */
+	--maplibregl-legend-icon-close: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18'/%3E%3Cpath d='m6 6 12 12'/%3E%3C/svg%3E");
+	/* Lucide "palette": the button opening the style editor of a layer */
+	--maplibregl-legend-icon-style: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z'/%3E%3Ccircle cx='13.5' cy='6.5' r='.5' fill='black'/%3E%3Ccircle cx='17.5' cy='10.5' r='.5' fill='black'/%3E%3Ccircle cx='6.5' cy='12.5' r='.5' fill='black'/%3E%3Ccircle cx='8.5' cy='7.5' r='.5' fill='black'/%3E%3C/svg%3E");
+	/* Lucide "square-exclamation-point": stands in for a symbol icon the legend cannot show, such as of `["get", "icon"]` */
+	--maplibregl-legend-icon-missing: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='18' x='3' y='3' rx='2'/%3E%3Cpath d='M12 8v4'/%3E%3Cpath d='M12 16h.01'/%3E%3C/svg%3E");
+	/* Lucide "chevron-down": the button collapsing a group (rotated when collapsed) */
+	--maplibregl-legend-icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+	--maplibregl-legend-icon-size: 16px;
+	--maplibregl-legend-icon-color: #1c1c1c;
+	--maplibregl-legend-icon-hidden-color: #9a9a9a;
+	/* color of the visible icon of a partially visible group */
+	--maplibregl-legend-icon-partial-color: #9a9a9a;
+	--maplibregl-legend-close-icon-size: 16px;
+	--maplibregl-legend-close-icon-color: #1c1c1c;
+	--maplibregl-legend-style-icon-color: #6b6b6b;
+	--maplibregl-legend-style-icon-hover-color: var(--maplibregl-legend-focus-color);
+	/* color of the icon drawn for a symbol icon the legend cannot show, such as of `["get", "icon"]` */
+	--maplibregl-legend-missing-icon-color: #9a9a9a;
+
+	/* "Only rendered" switch */
+	--maplibregl-legend-switch-width: 28px;
+	--maplibregl-legend-switch-height: 16px;
+	--maplibregl-legend-switch-thumb-size: 12px;
+	--maplibregl-legend-switch-on-color: #3b82f6;
+	--maplibregl-legend-switch-off-color: #c4c4c4;
+	--maplibregl-legend-switch-thumb-color: #ffffff;
+
+	/* line between layers */
+	--maplibregl-legend-divider: 1px solid #e5e5e5;
+	/* line between the rows in a group: none by default, the rows of a group are tied by the tree guides */
+	--maplibregl-legend-group-divider: none;
+	/* how much shorter the line between the layers in a group is, on each side */
+	--maplibregl-legend-group-divider-inset: 8px;
+	/* how much each level of the tree is indented: the width of the chevron and the gap after it */
+	--maplibregl-legend-group-indent: calc(var(--maplibregl-legend-icon-size) + 4px);
+	/* color of the vertical lines guiding the levels of the tree (transparent: no line) */
+	--maplibregl-legend-tree-guide-color: #e5e5e5;
+
+	/* the largest width of the panel: longer labels wrap onto several lines */
+	--maplibregl-legend-max-width: 320px;
+
+	--maplibregl-legend-text-color: #1c1c1c;
+	/* font size of the labels of the classes of a layer styled by data */
+	--maplibregl-legend-class-font-size: 12px;
+	--maplibregl-legend-focus-color: #3b82f6;
+}
+
+.maplibregl-legend-list {
+	display: none;
+	position: relative;
+	box-sizing: border-box;
+	max-width: var(--maplibregl-legend-max-width);
+	margin: 0.3em;
+}
+
+.maplibregl-legend-table-wrapper {
+	overflow-y: auto;
+	max-height: calc(100vh * 0.7);
+}
+
+.maplibregl-ctrl-group .maplibregl-legend-list button {
+	background: none;
+	border: none;
+	cursor: pointer;
+	display: block;
+	height: auto;
+}
+
+.maplibregl-legend-list button.active {
+	font-weight: bold;
+}
+
+/* close button (Lucide "x") */
+.maplibregl-ctrl-group .maplibregl-legend-list button.maplibregl-legend-close-button {
+	position: absolute;
+	right: 0;
+	top: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: calc(var(--maplibregl-legend-close-icon-size) + 8px);
+	height: calc(var(--maplibregl-legend-close-icon-size) + 8px);
+	padding: 0;
+	border: 0;
+	border-radius: 3px;
+	background-color: transparent;
+	cursor: pointer;
+}
+
+.maplibregl-legend-close-button::before {
+	content: '';
+	display: block;
+	width: var(--maplibregl-legend-close-icon-size);
+	height: var(--maplibregl-legend-close-icon-size);
+	background-color: var(--maplibregl-legend-close-icon-color);
+	-webkit-mask: var(--maplibregl-legend-icon-close) center / contain no-repeat;
+	mask: var(--maplibregl-legend-icon-close) center / contain no-repeat;
+}
+
+.maplibregl-ctrl-group .maplibregl-legend-list button.maplibregl-legend-close-button:hover {
+	background-color: rgba(0, 0, 0, 0.05);
+}
+
+.maplibregl-legend-close-button:focus-visible {
+	outline: 2px solid var(--maplibregl-legend-focus-color);
+	outline-offset: -2px;
+}
+
+.maplibregl-legend-title-label {
+	display: block;
+	font-size: 14px;
+	font-weight: bold;
+	margin: 5px;
+	padding-right: calc(var(--maplibregl-legend-close-icon-size) + 8px);
+	color: var(--maplibregl-legend-text-color);
+}
+
+/* "Only rendered" switch */
+.maplibregl-legend-onlyRendered {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	/* the border spans the full width, like the lines between layers */
+	margin: 5px 0 0;
+	padding: 0 5px 5px;
+	border-bottom: var(--maplibregl-legend-divider);
+}
+
+.maplibregl-legend-onlyRendered-checkbox {
+	-webkit-appearance: none;
+	-moz-appearance: none;
+	     appearance: none;
+	position: relative;
+	flex: none;
+	width: var(--maplibregl-legend-switch-width);
+	height: var(--maplibregl-legend-switch-height);
+	margin: 0;
+	border: 0;
+	border-radius: var(--maplibregl-legend-switch-height);
+	background-color: var(--maplibregl-legend-switch-off-color);
+	cursor: pointer;
+	transition: background-color 0.15s ease-in-out;
+}
+
+.maplibregl-legend-onlyRendered-checkbox::before {
+	content: '';
+	position: absolute;
+	top: calc(
+		(var(--maplibregl-legend-switch-height) - var(--maplibregl-legend-switch-thumb-size)) / 2
+	);
+	left: calc(
+		(var(--maplibregl-legend-switch-height) - var(--maplibregl-legend-switch-thumb-size)) / 2
+	);
+	width: var(--maplibregl-legend-switch-thumb-size);
+	height: var(--maplibregl-legend-switch-thumb-size);
+	border-radius: 50%;
+	background-color: var(--maplibregl-legend-switch-thumb-color);
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+	transition: transform 0.15s ease-in-out;
+}
+
+.maplibregl-legend-onlyRendered-checkbox:checked {
+	background-color: var(--maplibregl-legend-switch-on-color);
+}
+
+.maplibregl-legend-onlyRendered-checkbox:checked::before {
+	transform: translateX(
+		calc(var(--maplibregl-legend-switch-width) - var(--maplibregl-legend-switch-height))
+	);
+}
+
+.maplibregl-legend-onlyRendered-checkbox:focus-visible {
+	outline: 2px solid var(--maplibregl-legend-focus-color);
+	outline-offset: 2px;
+}
+
+.maplibregl-legend-onlyRendered-label {
+	font-size: 14px;
+	color: var(--maplibregl-legend-text-color);
+	cursor: pointer;
+}
+
+/* the button collapsing a group (Lucide "chevron-down"), at the left of the group title */
+.maplibregl-ctrl-group .maplibregl-legend-list button.maplibregl-legend-group-collapse {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: var(--maplibregl-legend-icon-size);
+	height: var(--maplibregl-legend-icon-size);
+	margin-right: calc(var(--maplibregl-legend-group-indent) - var(--maplibregl-legend-icon-size));
+	padding: 0;
+	border: 0;
+	border-radius: 3px;
+	background-color: transparent;
+	cursor: pointer;
+}
+
+.maplibregl-legend-group-collapse::before {
+	content: '';
+	display: block;
+	width: var(--maplibregl-legend-icon-size);
+	height: var(--maplibregl-legend-icon-size);
+	background-color: var(--maplibregl-legend-icon-color);
+	-webkit-mask: var(--maplibregl-legend-icon-chevron) center / contain no-repeat;
+	mask: var(--maplibregl-legend-icon-chevron) center / contain no-repeat;
+	transition: transform 0.15s ease-in-out;
+}
+
+.maplibregl-legend-group-collapse[aria-expanded='false']::before {
+	transform: rotate(-90deg);
+}
+
+/* no hover style: the whole group row is clickable (overrides the hover background of MapLibre control buttons) */
+.maplibregl-ctrl-group .maplibregl-legend-list button.maplibregl-legend-group-collapse:hover {
+	background-color: transparent;
+}
+
+.maplibregl-legend-group-collapse:focus-visible {
+	outline: 2px solid var(--maplibregl-legend-focus-color);
+	outline-offset: -2px;
+}
+
+/* layer visibility toggle (Lucide "eye" / "eye-off") */
+.maplibregl-legend-visibility-toggle {
+	-webkit-appearance: none;
+	-moz-appearance: none;
+	     appearance: none;
+	display: block;
+	width: var(--maplibregl-legend-icon-size);
+	height: var(--maplibregl-legend-icon-size);
+	margin: 0 2px;
+	padding: 0;
+	border: 0;
+	background: none;
+	cursor: pointer;
+}
+
+.maplibregl-legend-visibility-toggle::before {
+	content: '';
+	display: block;
+	width: 100%;
+	height: 100%;
+	background-color: var(--maplibregl-legend-icon-hidden-color);
+	-webkit-mask: var(--maplibregl-legend-icon-hidden) center / contain no-repeat;
+	mask: var(--maplibregl-legend-icon-hidden) center / contain no-repeat;
+}
+
+.maplibregl-legend-visibility-toggle:checked::before {
+	background-color: var(--maplibregl-legend-icon-color);
+	-webkit-mask-image: var(--maplibregl-legend-icon-visible);
+	mask-image: var(--maplibregl-legend-icon-visible);
+}
+
+/* a partially visible group */
+.maplibregl-legend-visibility-toggle:indeterminate::before {
+	background-color: var(--maplibregl-legend-icon-partial-color);
+	-webkit-mask-image: var(--maplibregl-legend-icon-visible);
+	mask-image: var(--maplibregl-legend-icon-visible);
+}
+
+.maplibregl-legend-visibility-toggle:focus-visible {
+	outline: 2px solid var(--maplibregl-legend-focus-color);
+	outline-offset: 2px;
+}
+
+/* button opening the style editor of a layer (Lucide "palette"), with `showStyleEditor` */
+.maplibregl-ctrl-group .maplibregl-legend-list button.maplibregl-legend-style-button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: calc(var(--maplibregl-legend-icon-size) + 6px);
+	height: calc(var(--maplibregl-legend-icon-size) + 6px);
+	padding: 0;
+	border: 0;
+	border-radius: 3px;
+	background-color: transparent;
+	cursor: pointer;
+}
+
+.maplibregl-legend-style-button::before {
+	content: '';
+	display: block;
+	width: var(--maplibregl-legend-icon-size);
+	height: var(--maplibregl-legend-icon-size);
+	background-color: var(--maplibregl-legend-style-icon-color);
+	-webkit-mask: var(--maplibregl-legend-icon-style) center / contain no-repeat;
+	mask: var(--maplibregl-legend-icon-style) center / contain no-repeat;
+}
+
+.maplibregl-ctrl-group .maplibregl-legend-list button.maplibregl-legend-style-button:hover {
+	background-color: rgba(0, 0, 0, 0.05);
+}
+
+.maplibregl-legend-style-button:hover::before {
+	background-color: var(--maplibregl-legend-style-icon-hover-color);
+}
+
+.maplibregl-legend-style-button:focus-visible {
+	outline: 2px solid var(--maplibregl-legend-focus-color);
+	outline-offset: -2px;
+}
+
+/*
+ * The tree of layers and groups. A row is
+ *   [indent][chevron (group) | symbol (layer)][label]......[style button][eye]
+ * Each level is indented by `--maplibregl-legend-group-indent`, with a vertical line under the
+ * chevron of each group the row is in.
+ */
+.maplibregl-legend-tree {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* a line between the top-level layers and groups */
+.maplibregl-legend-tree > .maplibregl-legend-node + .maplibregl-legend-node {
+	border-top: var(--maplibregl-legend-divider);
+}
+
+.maplibregl-legend-children {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* a line between the rows of a group (none by default), shorter on both sides */
+.maplibregl-legend-children > .maplibregl-legend-node + .maplibregl-legend-node::before {
+	content: '';
+	display: block;
+	margin: 0 var(--maplibregl-legend-group-divider-inset);
+	border-top: var(--maplibregl-legend-group-divider);
+}
+
+.maplibregl-legend-row {
+	display: flex;
+	align-items: stretch;
+	gap: 0;
+	padding: 0 2px;
+	min-height: calc(var(--maplibregl-legend-icon-size) + 6px);
+}
+
+.maplibregl-legend-row > * {
+	align-self: center;
+}
+
+.maplibregl-legend-group-header {
+	cursor: pointer;
+}
+
+/* the indent of a row: a vertical line per level, under the chevrons of the groups it is in */
+.maplibregl-legend-indent {
+	flex: none;
+	align-self: stretch;
+	width: calc(var(--maplibregl-legend-tree-levels, 0) * var(--maplibregl-legend-group-indent));
+	background-image: repeating-linear-gradient(
+		to right,
+		transparent 0 calc(var(--maplibregl-legend-icon-size) / 2 - 0.5px),
+		var(--maplibregl-legend-tree-guide-color) calc(var(--maplibregl-legend-icon-size) / 2 - 0.5px)
+			calc(var(--maplibregl-legend-icon-size) / 2 + 0.5px),
+		transparent calc(var(--maplibregl-legend-icon-size) / 2 + 0.5px)
+			var(--maplibregl-legend-group-indent)
+	);
+}
+
+.maplibregl-legend-symbol {
+	display: flex;
+	flex: none;
+	align-items: center;
+	margin: 3px 6px 3px 0;
+}
+
+.maplibregl-legend-symbol > svg {
+	display: block;
+}
+
+.maplibregl-legend-symbol > svg.post-icon {
+	height: 17px;
+}
+
+/*
+ * The placeholder which maplibre2svg draws for a symbol icon it cannot show: the panel shows its
+ * custom icon, the mask `--maplibregl-legend-icon-missing`, in place of the default drawn one.
+ */
+.maplibregl-legend-list .maplibre2svg-missing-icon {
+	--maplibre2svg-missing-icon: var(--maplibregl-legend-icon-missing);
+	--maplibre2svg-missing-icon-color: var(--maplibregl-legend-missing-icon-color);
+}
+
+.maplibregl-legend-list .maplibre2svg-missing-icon-default {
+	display: none;
+}
+
+.maplibregl-legend-list .maplibre2svg-missing-icon-custom {
+	display: inline;
+}
+
+.maplibregl-legend-label {
+	flex: 1 1 auto;
+	margin: 3px 8px 3px 0;
+	color: var(--maplibregl-legend-text-color);
+	/* breaks even inside a word (e.g. a long layer ID) when it does not fit */
+	overflow-wrap: anywhere;
+}
+
+.maplibregl-legend-group-header .maplibregl-legend-label {
+	font-weight: bold;
+	cursor: pointer;
+}
+
+/* the style button, then the eye toggle at the right end of the rows: the style column is kept
+   empty on the rows without a style button (groups), so the eyes of all rows are aligned */
+.maplibregl-legend-row .maplibregl-legend-visibility-toggle {
+	flex: none;
+	margin: 3px 2px;
+}
+
+.maplibregl-legend-style-slot {
+	flex: none;
+	display: flex;
+	justify-content: center;
+	width: calc(var(--maplibregl-legend-icon-size) + 6px);
+	margin-right: 2px;
+}
+
+/* the classes of a layer styled by data, one level deeper than the layer: a row per class */
+.maplibregl-legend-classes {
+	margin: 0 0 2px;
+	padding: 0;
+	list-style: none;
+}
+
+.maplibregl-legend-class {
+	/* the height of the first line of the label; the symbol is centered on it */
+	--maplibregl-legend-class-line-height: calc(var(--maplibregl-legend-class-font-size) * 1.4);
+	display: flex;
+	align-items: stretch;
+	padding: 0 2px;
+}
+
+/*
+ * The symbol is aligned to the first line of a label wrapped onto several lines: the shorter of
+ * the symbol (its height in `--maplibregl-legend-class-symbol-height`, set per row) and the first
+ * line is pushed down by half of the difference.
+ * The symbols are as wide as the widest of the layer, so the labels are aligned.
+ */
+.maplibregl-legend-class-symbol {
+	display: flex;
+	flex: none;
+	align-self: flex-start;
+	align-items: center;
+	margin: max(
+			2px,
+			calc(
+				2px +
+					(
+						var(--maplibregl-legend-class-line-height) -
+							var(--maplibregl-legend-class-symbol-height, 0px)
+					) /
+					2
+			)
+		)
+		6px 2px 0;
+}
+
+.maplibregl-legend-class-symbol > svg {
+	display: block;
+}
+
+.maplibregl-legend-class-label {
+	flex: 1 1 auto;
+	align-self: flex-start;
+	margin: max(
+			2px,
+			calc(
+				2px +
+					(
+						var(--maplibregl-legend-class-symbol-height, 0px) -
+							var(--maplibregl-legend-class-line-height)
+					) /
+					2
+			)
+		)
+		8px 2px 0;
+	line-height: var(--maplibregl-legend-class-line-height);
+	color: var(--maplibregl-legend-text-color);
+	font-size: var(--maplibregl-legend-class-font-size);
+	overflow-wrap: anywhere;
+}
+/*
+ * Theme of the style editor: the `--gl-style-editor-*` custom properties and the base rules every
+ * root of the UI shares. The components keep the rest of their styles in their own `\3c style>`.
+ *
+ * The roots are the dialog, and `gl-style-editor-theme`, which applies the theme to the components
+ * used on their own (e.g. Storybook).
+ *
+ * Colors come in two layers:
+ *   - the palette: the Tailwind CSS colors in use (`--gl-style-editor-slate-500`, ...), slate as
+ *     the base and indigo as the primary color. Only the roles below refer to them.
+ *   - the roles: named as in shadcn/ui (`background`, `foreground`, `primary`, `muted`, `ring`,
+ *     ...). The components use only these, so the roles are what to change for another look.
+ *
+ * Light or dark: the roles are `light-dark()` pairs, so they follow the `color-scheme` the page
+ * sets (e.g. `:root { color-scheme: dark; }`), which the dialog inherits. A page without
+ * `color-scheme` is light; `:root { color-scheme: light dark; }` follows the OS setting.
+ *
+ * Changing the theme:
+ *   .gl-style-editor-dialog {
+ *     --gl-style-editor-primary: #0f766e;
+ *     --gl-style-editor-radius: 4px;
+ *     --gl-style-editor-font: 'Inter', sans-serif;
+ *   }
+ */
+.gl-style-editor-dialog,
+.gl-style-editor-theme {
+	/* palette: Tailwind CSS colors (https://tailwindcss.com/docs/colors) */
+	--gl-style-editor-white: #ffffff;
+	--gl-style-editor-slate-50: oklch(98.4% 0.003 247.858);
+	--gl-style-editor-slate-100: oklch(96.8% 0.007 247.896);
+	--gl-style-editor-slate-200: oklch(92.9% 0.013 255.508);
+	--gl-style-editor-slate-400: oklch(70.4% 0.04 256.788);
+	--gl-style-editor-slate-500: oklch(55.4% 0.046 257.417);
+	--gl-style-editor-slate-700: oklch(37.2% 0.044 257.287);
+	--gl-style-editor-slate-800: oklch(27.9% 0.041 260.031);
+	--gl-style-editor-slate-900: oklch(20.8% 0.042 265.755);
+	--gl-style-editor-slate-950: oklch(12.9% 0.042 264.695);
+	--gl-style-editor-indigo-400: oklch(67.3% 0.182 276.935);
+	--gl-style-editor-indigo-500: oklch(58.5% 0.233 277.117);
+	--gl-style-editor-indigo-600: oklch(51.1% 0.262 276.966);
+	--gl-style-editor-red-400: oklch(70.4% 0.191 22.216);
+	--gl-style-editor-red-600: oklch(57.7% 0.245 27.325);
+
+	/* roles (shadcn/ui names) */
+	--gl-style-editor-background: light-dark(
+		var(--gl-style-editor-white),
+		var(--gl-style-editor-slate-900)
+	);
+	--gl-style-editor-foreground: light-dark(
+		var(--gl-style-editor-slate-900),
+		var(--gl-style-editor-slate-100)
+	);
+	--gl-style-editor-primary: light-dark(
+		var(--gl-style-editor-indigo-600),
+		var(--gl-style-editor-indigo-500)
+	);
+	--gl-style-editor-primary-foreground: var(--gl-style-editor-white);
+	--gl-style-editor-secondary: light-dark(
+		var(--gl-style-editor-slate-100),
+		var(--gl-style-editor-slate-800)
+	);
+	--gl-style-editor-secondary-foreground: light-dark(
+		var(--gl-style-editor-slate-900),
+		var(--gl-style-editor-slate-100)
+	);
+	--gl-style-editor-muted: light-dark(
+		var(--gl-style-editor-slate-50),
+		var(--gl-style-editor-slate-800)
+	);
+	--gl-style-editor-muted-foreground: light-dark(
+		var(--gl-style-editor-slate-500),
+		var(--gl-style-editor-slate-400)
+	);
+	--gl-style-editor-accent: light-dark(
+		var(--gl-style-editor-slate-100),
+		var(--gl-style-editor-slate-800)
+	);
+	--gl-style-editor-accent-foreground: light-dark(
+		var(--gl-style-editor-slate-900),
+		var(--gl-style-editor-slate-100)
+	);
+	--gl-style-editor-destructive: light-dark(
+		var(--gl-style-editor-red-600),
+		var(--gl-style-editor-red-400)
+	);
+	--gl-style-editor-border: light-dark(
+		var(--gl-style-editor-slate-200),
+		var(--gl-style-editor-slate-700)
+	);
+	--gl-style-editor-input: light-dark(
+		var(--gl-style-editor-slate-200),
+		var(--gl-style-editor-slate-700)
+	);
+	--gl-style-editor-ring: light-dark(
+		var(--gl-style-editor-indigo-500),
+		var(--gl-style-editor-indigo-400)
+	);
+	/* roles of this UI which shadcn/ui does not have */
+	--gl-style-editor-input-background: light-dark(
+		var(--gl-style-editor-white),
+		var(--gl-style-editor-slate-950)
+	);
+	--gl-style-editor-shadow-color: light-dark(
+		var(--gl-style-editor-slate-900),
+		var(--gl-style-editor-slate-950)
+	);
+	--gl-style-editor-shadow: 0 12px 40px
+		color-mix(in oklch, var(--gl-style-editor-shadow-color) 24%, transparent);
+
+	--gl-style-editor-font:
+		system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+	--gl-style-editor-mono-font:
+		ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+	--gl-style-editor-font-size: 13px;
+	--gl-style-editor-radius: 10px;
+	--gl-style-editor-radius-sm: 6px;
+	--gl-style-editor-icon-size: 16px;
+	/* layout */
+	--gl-style-editor-width: 340px;
+	--gl-style-editor-max-height: calc(100dvh - 32px);
+	--gl-style-editor-offset: 16px;
+	--gl-style-editor-gap: 14px;
+	--gl-style-editor-z-index: 1000;
+}
+
+/* the components used on their own follow the OS setting */
+.gl-style-editor-theme {
+	color-scheme: light dark;
+}
+
+.gl-style-editor-dialog *,
+.gl-style-editor-dialog *::before,
+.gl-style-editor-dialog *::after,
+.gl-style-editor-theme *,
+.gl-style-editor-theme *::before,
+.gl-style-editor-theme *::after {
+	box-sizing: border-box;
+}
+
+.gl-style-editor-dialog [hidden],
+.gl-style-editor-theme [hidden] {
+	display: none !important;
+}
+
+	.gl-style-editor-icon.svelte-ydjdao {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		justify-content: center;
+		width: var(--gl-style-editor-icon-size);
+		height: var(--gl-style-editor-icon-size);
+	}
+
+	.gl-style-editor-icon.svelte-ydjdao svg {
+		width: 100%;
+		height: 100%;
+	}
+
+	.gl-style-editor-help.svelte-1puo3we {
+		--gl-style-editor-icon-size: 14px;
+		display: inline-flex;
+		flex: none;
+		color: var(--gl-style-editor-muted-foreground);
+		transition: color 0.15s;
+	}
+
+	.gl-style-editor-help.svelte-1puo3we:hover,
+	.gl-style-editor-help.svelte-1puo3we:focus-visible {
+		outline: none;
+		color: var(--gl-style-editor-primary);
+	}
+
+	.gl-style-editor-icon-btn.svelte-19mmbs {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		justify-content: center;
+		width: 30px;
+		height: 30px;
+		padding: 0;
+		border: none;
+		border-radius: var(--gl-style-editor-radius-sm);
+		background: transparent;
+		color: var(--gl-style-editor-muted-foreground);
+		cursor: pointer;
+		transition:
+			background-color 0.15s,
+			color 0.15s;
+	}
+
+	.gl-style-editor-icon-btn.svelte-19mmbs:hover {
+		background: var(--gl-style-editor-accent);
+		color: var(--gl-style-editor-accent-foreground);
+	}
+
+	.gl-style-editor-icon-btn--pressed.svelte-19mmbs {
+		background: color-mix(in oklch, var(--gl-style-editor-primary) 14%, transparent);
+		color: var(--gl-style-editor-primary);
+	}
+
+	.gl-style-editor-icon-btn.svelte-19mmbs:focus-visible {
+		outline: none;
+		box-shadow: 0 0 0 3px color-mix(in oklch, var(--gl-style-editor-ring) 50%, transparent);
+	}
+
+	.gl-style-editor-field.svelte-1xt43c3 {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+	}
+
+	.gl-style-editor-field__header.svelte-1xt43c3 {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		min-width: 0;
+	}
+
+	.gl-style-editor-field__label.svelte-1xt43c3 {
+		overflow: hidden;
+		color: var(--gl-style-editor-foreground);
+		font-weight: 500;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.gl-style-editor-field__control.svelte-1xt43c3 {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		min-width: 0;
+	}
+
+	.gl-style-editor-field--inline.svelte-1xt43c3 {
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.gl-style-editor-field--inline.svelte-1xt43c3 .gl-style-editor-field__control:where(.svelte-1xt43c3) {
+		flex-direction: row;
+	}
+
+	.slider.svelte-17d5tfh {
+		---track-width: var(--track-width, unset);
+		---track-height: var(--track-height, 6px);
+		---track-background: var(--track-background, #949494);
+		---track-border: var(--track-border, none);
+		---thumb-size: var(--thumb-size, 16px);
+		---thumb-background: var(--thumb-background, #2d2d2d);
+		---thumb-border: var(--thumb-border, none);
+		---position: var(--position, 0px);
+
+		---margin-inline-thumb-bigger: max(var(---thumb-size) - var(---track-height), 0px);
+		---margin-inline-thumb-smaller: max(var(---track-height) - var(---thumb-size), 0px);
+
+		position: relative;
+		margin: auto;
+		-moz-user-select: none;
+		     user-select: none;
+		-webkit-user-select: none;
+		background-color: transparent;
+		cursor: pointer;
+	}
+
+	.slider.svelte-17d5tfh::before {
+		background-color: transparent;
+	}
+
+	[aria-orientation='horizontal'].svelte-17d5tfh {
+		width: var(---track-width);
+		max-width: calc(100% - 2 * var(---margin-inline-thumb-bigger));
+		height: calc(max(var(---track-height), var(---thumb-size)) + 4px);
+		height: max(var(---track-height), var(---thumb-size));
+		margin-inline: var(---margin-inline-thumb-bigger);
+		margin-block: var(--margin-block, 8px);
+	}
+
+	[aria-orientation='vertical'].svelte-17d5tfh {
+		width: max(var(---track-height), var(---thumb-size));
+		height: var(---track-width);
+		max-height: calc(100% - 2 * var(---margin-inline-thumb-bigger));
+		margin-block: var(---margin-inline-thumb-bigger);
+		margin-inline: var(--margin-block, 8px);
+	}
+
+	.track.svelte-17d5tfh {
+		position: absolute;
+		pointer-events: none;
+		background: var(---track-background);
+		border: var(---track-border);
+		border-radius: calc(var(---track-height) / 2);
+		box-sizing: border-box;
+	}
+
+	[aria-orientation='horizontal'].svelte-17d5tfh .track:where(.svelte-17d5tfh) {
+		height: var(---track-height);
+		top: 50%;
+		transform: translateY(-50%);
+		left: 0;
+		right: 0;
+	}
+
+	[aria-orientation='vertical'].svelte-17d5tfh .track:where(.svelte-17d5tfh) {
+		width: var(---track-height);
+		left: 50%;
+		transform: translateX(-50%);
+		top: 0;
+		bottom: 0;
+	}
+
+	.thumb.svelte-17d5tfh {
+		pointer-events: none;
+		position: absolute;
+		height: var(---thumb-size);
+		width: var(---thumb-size);
+		border-radius: calc(var(---thumb-size) / 2);
+		background: var(---thumb-background);
+		border: var(---thumb-border);
+		box-sizing: border-box;
+
+		transform: translate(-50%, -50%);
+		--margin-left: (2 * var(---track-height) - var(---thumb-size) - var(---margin-inline-thumb-smaller)) / 2;
+		--left: calc(var(---position) * (100% - 2 * var(--margin-left)) + var(--margin-left));
+	}
+
+	[aria-orientation='horizontal'].svelte-17d5tfh:not(.reverse) .thumb:where(.svelte-17d5tfh) {
+		top: 50%;
+		left: var(--left);
+	}
+
+	[aria-orientation='vertical'].svelte-17d5tfh:not(.reverse) .thumb:where(.svelte-17d5tfh) {
+		left: 50%;
+		bottom: calc(var(--left) - var(---thumb-size));
+	}
+
+	[aria-orientation='horizontal'].reverse.svelte-17d5tfh .thumb:where(.svelte-17d5tfh) {
+		top: 50%;
+		right: calc(var(--left) - var(---thumb-size));
+	}
+
+	[aria-orientation='vertical'].reverse.svelte-17d5tfh .thumb:where(.svelte-17d5tfh) {
+		left: 50%;
+		top: calc(var(--left));
+	}
+
+	.slider.svelte-17d5tfh:focus-visible {
+		outline: none;
+	}
+
+	.slider.svelte-17d5tfh:focus-visible .track:where(.svelte-17d5tfh) {
+		outline: 2px solid var(--focus-color, red);
+		outline-offset: 2px;
+	}
+
+	.picker.svelte-1d5us5t {
+		position: relative;
+		display: inline-block;
+		width: var(--picker-width, 200px);
+		height: var(--picker-height, 200px);
+		background:
+			linear-gradient(#ffffff00, #000000ff), linear-gradient(0.25turn, #ffffffff, #00000000), var(--picker-color-bg);
+		border-radius: var(--picker-radius, 8px);
+		outline: none;
+		-webkit-user-select: none;
+		   -moz-user-select: none;
+		        user-select: none;
+		cursor: pointer;
+	}
+
+	.s.svelte-1d5us5t,
+	.v.svelte-1d5us5t {
+		position: absolute;
+		--track-background: none;
+		--track-border: none;
+		--thumb-background: none;
+		--thumb-border: none;
+		--thumb-size: 2px;
+		--margin-block: 0;
+		--track-height: var(--picker-indicator-size, 10px);
+		-moz-user-select: none;
+		     user-select: none;
+		-webkit-user-select: none;
+	}
+
+	.s.svelte-1d5us5t {
+		top: calc(var(--pos-y) * (var(--picker-height, 200px) - var(--picker-indicator-size, 10px) - 4px) / 100 + 2px);
+		left: 2px;
+		--track-width: calc(var(--picker-width, 200px) - 4px);
+	}
+
+	.v.svelte-1d5us5t {
+		top: 2px;
+		left: calc(var(--pos-x) * (var(--picker-width, 200px) - var(--picker-indicator-size, 10px) - 4px) / 100 + 2px);
+		--track-width: calc(var(--picker-height, 200px) - 4px);
+	}
+
+	label.svelte-dp1gg3 {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		cursor: pointer;
+		border-radius: 3px;
+		margin: 4px;
+		height: var(--input-size, 25px);
+		-webkit-user-select: none;
+		   -moz-user-select: none;
+		        user-select: none;
+	}
+
+	.container.svelte-dp1gg3 {
+		position: relative;
+		display: block;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: var(--input-size, 25px);
+	}
+
+	input.svelte-dp1gg3 {
+		margin: 0;
+		padding: 0;
+		border: none;
+		width: 1px;
+		height: 1px;
+		flex-shrink: 0;
+		opacity: 0;
+	}
+
+	.alpha.svelte-dp1gg3 {
+		clip-path: circle(50%);
+		background: var(--alpha-grid-bg);
+	}
+
+	.alpha.svelte-dp1gg3,
+	.color.svelte-dp1gg3 {
+		position: absolute;
+		width: var(--input-size, 25px);
+		height: var(--input-size, 25px);
+		border-radius: 50%;
+		-webkit-user-select: none;
+		   -moz-user-select: none;
+		        user-select: none;
+	}
+
+	.alpha.svelte-dp1gg3 {
+		width: calc(var(--input-size, 25px) - 2px);
+		height: calc(var(--input-size, 25px) - 2px);
+	}
+
+	input.svelte-dp1gg3:focus-visible ~ .color:where(.svelte-dp1gg3) {
+		outline: 2px solid var(--focus-color, red);
+		outline-offset: 2px;
+	}
+
+	label.svelte-15pqsez {
+		display: flex;
+		justify-content: center;
+		margin-bottom: 4px;
+		grid-area: nullable;
+		-webkit-user-select: none;
+		   -moz-user-select: none;
+		        user-select: none;
+	}
+	input.svelte-15pqsez {
+		margin: 0;
+	}
+	input.svelte-15pqsez:focus-visible {
+		outline: none;
+	}
+	input.svelte-15pqsez:focus-visible + span:where(.svelte-15pqsez) {
+		width: 14px;
+		height: 14px;
+		border-radius: 2px;
+		outline: 2px solid var(--focus-color, red);
+		outline-offset: 2px;
+	}
+
+	div.svelte-15pqsez {
+		width: 32px;
+		aspect-ratio: 2;
+		position: relative;
+	}
+	div.svelte-15pqsez :where(.svelte-15pqsez) {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		transform: translate(-50%, -50%);
+	}
+
+	div.svelte-1c4fl3s {
+		position: absolute;
+		left: calc(var(--pos-x) * (var(--picker-width, 200px) - 2px) / 100 - var(--picker-indicator-size, 10px) / 2 + 1px);
+		top: calc(var(--pos-y) * (var(--picker-height, 200px) - 2px) / 100 - var(--picker-indicator-size, 10px) / 2 + 1px);
+
+		width: var(--picker-indicator-size, 10px);
+		height: var(--picker-indicator-size, 10px);
+		background-color: white;
+		box-shadow: 0 0 4px black;
+		border-radius: 50%;
+
+		pointer-events: none;
+		z-index: 1;
+		transition: box-shadow 0.2s;
+	}
+
+	.swatches.svelte-7fzeur {
+		display: grid;
+		grid-template-columns: var(--cp-swatch-grid-template-columns, repeat(auto-fit, minmax(24px, 1fr)));
+		gap: 8px;
+		width: 100%;
+		height: 100%;
+		margin-top: 8px;
+		margin-bottom: 8px;
+	}
+	.swatch.svelte-7fzeur {
+		cursor: pointer;
+		margin: 0;
+		padding: 0;
+		border: none;
+		width: 100%;
+		aspect-ratio: 1 / 1;
+		height: auto;
+		display: block;
+	}
+	.swatch.svelte-7fzeur:focus {
+		outline: 2px solid var(--focus-color, red);
+		outline-offset: 2px;
+	}
+
+	.text-input.svelte-18wt116 {
+		margin: var(--text-input-margin, 5px 0 0);
+	}
+	.input-container.svelte-18wt116 {
+		display: flex;
+		flex: 1;
+		gap: 10px;
+	}
+	input.svelte-18wt116,
+	button.svelte-18wt116,
+	.button-like.svelte-18wt116 {
+		flex: 1;
+		border: none;
+		background-color: var(--cp-input-color, #eee);
+		color: var(--cp-text-color, var(--cp-border-color));
+		padding: 0;
+		border-radius: 5px;
+		height: 30px;
+		line-height: 30px;
+		text-align: center;
+	}
+	input.svelte-18wt116 {
+		width: 5px;
+		font-family: inherit;
+	}
+
+	button.svelte-18wt116,
+	.button-like.svelte-18wt116 {
+		position: relative;
+		flex: 1;
+		margin: 8px 0 0;
+		height: 30px;
+		width: 100%;
+		transition: background-color 0.2s;
+		cursor: pointer;
+		font-family: inherit;
+	}
+
+	.button-like.svelte-18wt116 {
+		cursor: default;
+	}
+
+	.appear.svelte-18wt116,
+	.disappear.svelte-18wt116 {
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		transform: translate(-50%, -50%);
+		width: 100%;
+		transition: all 0.5s;
+	}
+	button.svelte-18wt116:hover .disappear:where(.svelte-18wt116),
+	.appear.svelte-18wt116 {
+		opacity: 0;
+	}
+
+	.disappear.svelte-18wt116,
+	button.svelte-18wt116:hover .appear:where(.svelte-18wt116) {
+		opacity: 1;
+	}
+
+	button.svelte-18wt116:hover {
+		background-color: var(--cp-button-hover-color, #ccc);
+	}
+
+	input.svelte-18wt116:focus,
+	button.svelte-18wt116:focus {
+		outline: none;
+	}
+
+	input.svelte-18wt116:focus-visible,
+	button.svelte-18wt116:focus-visible {
+		outline: 2px solid var(--focus-color, red);
+		outline-offset: 2px;
+	}
+
+	div.svelte-1d2zia0 {
+		padding: 8px;
+		background-color: var(--cp-bg-color, white);
+		margin: 0 10px 10px;
+		border: 1px solid var(--cp-border-color, black);
+		border-radius: 12px;
+		display: none;
+		width: -moz-max-content;
+		width: max-content;
+	}
+	.is-open.svelte-1d2zia0 {
+		display: inline-block;
+	}
+	[role='dialog'].svelte-1d2zia0 {
+		position: absolute;
+		top: calc(var(--input-size, 25px) + 12px);
+		left: 0;
+		z-index: var(--picker-z-index, 2);
+	}
+
+	span.svelte-5gicvy {
+		position: relative;
+		color: var(--cp-text-color, var(--cp-border-color));
+
+		--alpha-grid-bg:
+			linear-gradient(45deg, #eee 25%, #0000 25%, #0000 75%, #eee 75%) 0 0 / 10px 10px,
+			linear-gradient(45deg, #eee 25%, #0000 25%, #0000 75%, #eee 75%) 5px 5px / 10px 10px;
+	}
+
+	.h.svelte-5gicvy,
+	.a.svelte-5gicvy {
+		display: inline-flex;
+		justify-content: center;
+		--track-height: var(--slider-width, 10px);
+		--track-width: var(--picker-height, 200px);
+		--track-border: none;
+		--thumb-size: calc(var(--slider-width, 10px) - 3px);
+		--thumb-background: white;
+		--thumb-border: 1px solid black;
+		--margin-block: 0;
+
+		--gradient-direction: 0.5turn;
+	}
+	.horizontal.svelte-5gicvy .h:where(.svelte-5gicvy),
+	.horizontal.svelte-5gicvy .a:where(.svelte-5gicvy) {
+		--track-width: calc(var(--picker-width, 200px) - 12px);
+
+		--gradient-direction: 0.25turn;
+		margin: 4px 6px;
+	}
+	.horizontal.svelte-5gicvy .h:where(.svelte-5gicvy) {
+		margin-top: 8px;
+	}
+	.vertical.svelte-5gicvy .h:where(.svelte-5gicvy),
+	.vertical.svelte-5gicvy .a:where(.svelte-5gicvy) {
+		margin-left: 3px;
+	}
+
+	.h.svelte-5gicvy {
+		grid-area: hue;
+
+		--gradient-hue:
+			#ff1500fb, #ffff00 17.2%, #ffff00 18.2%, #00ff00 33.3%, #00ffff 49.5%, #00ffff 51.5%, #0000ff 67.7%,
+			#ff00ff 83.3%, #ff0000;
+		--track-background: linear-gradient(var(--gradient-direction), var(--gradient-hue));
+	}
+
+	.a.svelte-5gicvy {
+		grid-area: alpha;
+		margin-top: 2px;
+
+		/* redefine css variable as it may not be available in case of a portal */
+		--alpha-grid-bg:
+			linear-gradient(45deg, #eee 25%, #0000 25%, #0000 75%, #eee 75%) 0 0 / 10px 10px,
+			linear-gradient(45deg, #eee 25%, #0000 25%, #0000 75%, #eee 75%) 5px 5px / 10px 10px;
+
+		--track-background:
+			linear-gradient(var(--gradient-direction), rgba(0, 0, 0, 0), var(--alphaless-color)), var(--alpha-grid-bg);
+	}
+
+	span.svelte-5gicvy .sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		white-space: nowrap;
+		border-width: 0;
+	}
+
+	.gl-style-editor-color.svelte-1w13ld8 {
+		min-width: 0;
+	}
+
+	.gl-style-editor-color__toggle.svelte-1w13ld8 {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		width: 100%;
+		min-width: 0;
+		margin: 0;
+		padding: 0;
+		border: none;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+
+	.gl-style-editor-color__toggle.svelte-1w13ld8:focus-visible {
+		outline: none;
+	}
+
+	.gl-style-editor-color__swatch.svelte-1w13ld8 {
+		position: relative;
+		flex: none;
+		width: 30px;
+		height: 30px;
+		overflow: hidden;
+		border: 1px solid var(--gl-style-editor-input);
+		border-radius: var(--gl-style-editor-radius-sm);
+		/* a checkerboard behind translucent colours */
+		background: repeating-conic-gradient(
+				var(--gl-style-editor-border) 0% 25%,
+				var(--gl-style-editor-input-background) 0% 50%
+			)
+			50% / 10px 10px;
+	}
+
+	.gl-style-editor-color__toggle.svelte-1w13ld8:focus-visible .gl-style-editor-color__swatch:where(.svelte-1w13ld8),
+	.gl-style-editor-color__toggle[aria-expanded='true'].svelte-1w13ld8 .gl-style-editor-color__swatch:where(.svelte-1w13ld8) {
+		box-shadow: 0 0 0 3px color-mix(in oklch, var(--gl-style-editor-ring) 50%, transparent);
+	}
+
+	.gl-style-editor-color__preview.svelte-1w13ld8 {
+		position: absolute;
+		inset: 0;
+	}
+
+	.gl-style-editor-color__hex.svelte-1w13ld8 {
+		flex: 1;
+		min-width: 0;
+		color: var(--gl-style-editor-foreground);
+		font-family: var(--gl-style-editor-mono-font);
+		font-size: 12px;
+	}
+
+	.gl-style-editor-color__alpha.svelte-1w13ld8 {
+		flex: none;
+		color: var(--gl-style-editor-foreground);
+		font-size: 12px;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.gl-style-editor-color__alpha-label.svelte-1w13ld8 {
+		color: var(--gl-style-editor-muted-foreground);
+	}
+
+	.gl-style-editor-color__popup.svelte-1w13ld8 {
+		position: fixed;
+		z-index: 1;
+		box-sizing: border-box;
+		border: 1px solid var(--gl-style-editor-border);
+		border-radius: var(--gl-style-editor-radius);
+		background: var(--gl-style-editor-background);
+		box-shadow: var(--gl-style-editor-shadow);
+		--picker-height: 140px;
+		--picker-radius: var(--gl-style-editor-radius-sm);
+		--slider-width: 12px;
+		--picker-indicator-size: 12px;
+		--cp-bg-color: var(--gl-style-editor-background);
+		--cp-border-color: var(--gl-style-editor-border);
+		--cp-text-color: var(--gl-style-editor-foreground);
+		--cp-input-color: var(--gl-style-editor-secondary);
+		--cp-button-hover-color: var(--gl-style-editor-accent);
+		--focus-color: var(--gl-style-editor-ring);
+		--text-input-margin: 8px 0 0;
+	}
+
+	/* the picker as a block of the popup, without its own frame */
+	.gl-style-editor-color__popup.svelte-1w13ld8 .color-picker,
+	.gl-style-editor-color__popup.svelte-1w13ld8 .color-picker .wrapper {
+		display: block;
+		width: 100%;
+		margin: 0;
+		padding: 0;
+		border: none;
+		background: transparent;
+	}
+
+	.gl-style-editor-expression.svelte-jq76nz {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 4px;
+		min-width: 0;
+	}
+
+	.gl-style-editor-expression__code.svelte-jq76nz {
+		display: block;
+		width: 100%;
+		padding: 6px 8px;
+		overflow: hidden;
+		border-radius: var(--gl-style-editor-radius-sm);
+		background: var(--gl-style-editor-muted);
+		color: var(--gl-style-editor-muted-foreground);
+		font-family: var(--gl-style-editor-mono-font);
+		font-size: 11px;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.gl-style-editor-expression__edit.svelte-jq76nz {
+		--gl-style-editor-icon-size: 14px;
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		padding: 0;
+		border: none;
+		background: none;
+		color: var(--gl-style-editor-primary);
+		font: inherit;
+		font-size: 12px;
+		cursor: pointer;
+	}
+
+	.gl-style-editor-expression__edit.svelte-jq76nz:hover,
+	.gl-style-editor-expression__edit.svelte-jq76nz:focus-visible {
+		outline: none;
+		text-decoration: underline;
+	}
+
+	.gl-style-editor-stops.svelte-rosk3s {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		margin: 0;
+		padding: 0 0 0 10px;
+		border-left: 2px solid var(--gl-style-editor-border);
+		list-style: none;
+	}
+
+	.gl-style-editor-stops__stop.svelte-rosk3s {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+	}
+
+	.gl-style-editor-stops__label.svelte-rosk3s {
+		overflow: hidden;
+		color: var(--gl-style-editor-muted-foreground);
+		font-size: 12px;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.gl-style-editor-switch.svelte-1rfly9n {
+		position: relative;
+		flex: none;
+		width: 38px;
+		height: 22px;
+		margin: 0;
+		border-radius: 11px;
+		background: var(--gl-style-editor-input);
+		-webkit-appearance: none;
+		   -moz-appearance: none;
+		        appearance: none;
+		cursor: pointer;
+		transition: background-color 0.15s;
+	}
+
+	.gl-style-editor-switch.svelte-1rfly9n::before {
+		position: absolute;
+		top: 3px;
+		left: 3px;
+		width: 16px;
+		height: 16px;
+		border-radius: 50%;
+		background: var(--gl-style-editor-primary-foreground);
+		box-shadow: 0 1px 2px color-mix(in oklch, var(--gl-style-editor-shadow-color) 30%, transparent);
+		content: '';
+		transition: transform 0.15s;
+	}
+
+	.gl-style-editor-switch.svelte-1rfly9n:checked {
+		background: var(--gl-style-editor-primary);
+	}
+
+	.gl-style-editor-switch.svelte-1rfly9n:checked::before {
+		transform: translateX(16px);
+	}
+
+	.gl-style-editor-switch.svelte-1rfly9n:focus-visible {
+		outline: none;
+		box-shadow: 0 0 0 3px color-mix(in oklch, var(--gl-style-editor-ring) 50%, transparent);
+	}
+
+	.gl-style-editor-number.svelte-1x6724w {
+		--gl-style-editor-range-thumb: 16px;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		width: 100%;
+	}
+
+	.gl-style-editor-number__range.svelte-1x6724w {
+		--gl-style-editor-range-track: linear-gradient(
+			to right,
+			var(--gl-style-editor-primary) var(--gl-style-editor-range-progress, 0%),
+			var(--gl-style-editor-border) var(--gl-style-editor-range-progress, 0%)
+		);
+		flex: 1;
+		min-width: 0;
+		height: 20px;
+		margin: 0;
+		background: transparent;
+		-webkit-appearance: none;
+		   -moz-appearance: none;
+		        appearance: none;
+		cursor: pointer;
+	}
+
+	.gl-style-editor-number__range.svelte-1x6724w::-webkit-slider-runnable-track {
+		height: 4px;
+		border-radius: 2px;
+		background: var(--gl-style-editor-range-track);
+	}
+
+	.gl-style-editor-number__range.svelte-1x6724w::-moz-range-track {
+		height: 4px;
+		border-radius: 2px;
+		background: var(--gl-style-editor-range-track);
+	}
+
+	.gl-style-editor-number__range.svelte-1x6724w::-webkit-slider-thumb {
+		width: var(--gl-style-editor-range-thumb);
+		height: var(--gl-style-editor-range-thumb);
+		margin-top: calc((4px - var(--gl-style-editor-range-thumb)) / 2);
+		border: 2px solid var(--gl-style-editor-primary-foreground);
+		border-radius: 50%;
+		background: var(--gl-style-editor-primary);
+		box-shadow: 0 1px 3px color-mix(in oklch, var(--gl-style-editor-shadow-color) 35%, transparent);
+		-webkit-appearance: none;
+		        appearance: none;
+	}
+
+	.gl-style-editor-number__range.svelte-1x6724w::-moz-range-thumb {
+		box-sizing: border-box;
+		width: var(--gl-style-editor-range-thumb);
+		height: var(--gl-style-editor-range-thumb);
+		border: 2px solid var(--gl-style-editor-primary-foreground);
+		border-radius: 50%;
+		background: var(--gl-style-editor-primary);
+		box-shadow: 0 1px 3px color-mix(in oklch, var(--gl-style-editor-shadow-color) 35%, transparent);
+	}
+
+	.gl-style-editor-number__range.svelte-1x6724w:focus {
+		outline: none;
+	}
+
+	.gl-style-editor-number__box.svelte-1x6724w {
+		display: flex;
+		flex: none;
+		align-items: center;
+		width: 92px;
+		height: 30px;
+		padding: 0 8px;
+		gap: 4px;
+		border: 1px solid var(--gl-style-editor-input);
+		border-radius: var(--gl-style-editor-radius-sm);
+		background: var(--gl-style-editor-input-background);
+		transition:
+			border-color 0.15s,
+			box-shadow 0.15s;
+	}
+
+	.gl-style-editor-number__box.svelte-1x6724w:focus-within {
+		border-color: var(--gl-style-editor-primary);
+		box-shadow: 0 0 0 3px color-mix(in oklch, var(--gl-style-editor-ring) 50%, transparent);
+	}
+
+	.gl-style-editor-number__input.svelte-1x6724w {
+		flex: 1;
+		min-width: 0;
+		padding: 0;
+		border: none;
+		background: transparent;
+		color: var(--gl-style-editor-foreground);
+		font: inherit;
+		font-variant-numeric: tabular-nums;
+		text-align: right;
+	}
+
+	.gl-style-editor-number__input.svelte-1x6724w:focus {
+		outline: none;
+	}
+
+	.gl-style-editor-number__unit.svelte-1x6724w {
+		flex: none;
+		color: var(--gl-style-editor-muted-foreground);
+		font-size: 12px;
+	}
+
+	.gl-style-editor-select.svelte-zk8atv {
+		width: 100%;
+		min-width: 0;
+		height: 36px;
+		padding: 0 32px 0 10px;
+		border: 1px solid var(--gl-style-editor-input);
+		border-radius: var(--gl-style-editor-radius-sm);
+		background-color: var(--gl-style-editor-input-background);
+		background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+		background-position: right 10px center;
+		background-repeat: no-repeat;
+		background-size: 16px;
+		color: var(--gl-style-editor-foreground);
+		font: inherit;
+		-webkit-appearance: none;
+		   -moz-appearance: none;
+		        appearance: none;
+		cursor: pointer;
+		transition:
+			border-color 0.15s,
+			box-shadow 0.15s;
+	}
+
+	.gl-style-editor-select.svelte-zk8atv:hover {
+		border-color: var(--gl-style-editor-muted-foreground);
+	}
+
+	.gl-style-editor-select.svelte-zk8atv:focus {
+		border-color: var(--gl-style-editor-primary);
+		outline: none;
+		box-shadow: 0 0 0 3px color-mix(in oklch, var(--gl-style-editor-ring) 50%, transparent);
+	}
+
+	.gl-style-editor-select.svelte-zk8atv:invalid {
+		border-color: var(--gl-style-editor-destructive);
+	}
+
+	.gl-style-editor-panel.svelte-bzikaf {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gl-style-editor-gap);
+	}
+
+	.gl-style-editor-panel__empty.svelte-bzikaf {
+		margin: 0;
+		color: var(--gl-style-editor-muted-foreground);
+	}
+
+	.gl-style-editor-panel__link.svelte-bzikaf {
+		padding: 0;
+		border: none;
+		background: none;
+		color: var(--gl-style-editor-primary);
+		font: inherit;
+		cursor: pointer;
+	}
+
+	.gl-style-editor-panel__link.svelte-bzikaf:hover,
+	.gl-style-editor-panel__link.svelte-bzikaf:focus-visible {
+		outline: none;
+		text-decoration: underline;
+	}
+
+	.gl-style-editor-btn.svelte-3keotf {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		height: 32px;
+		padding: 0 12px;
+		border: 1px solid transparent;
+		border-radius: var(--gl-style-editor-radius-sm);
+		font: inherit;
+		font-weight: 500;
+		cursor: pointer;
+		transition:
+			background-color 0.15s,
+			border-color 0.15s,
+			opacity 0.15s;
+	}
+
+	.gl-style-editor-btn.svelte-3keotf:focus-visible {
+		outline: none;
+		box-shadow: 0 0 0 3px color-mix(in oklch, var(--gl-style-editor-ring) 50%, transparent);
+	}
+
+	.gl-style-editor-btn.svelte-3keotf:disabled {
+		cursor: not-allowed;
+		opacity: 0.5;
+	}
+
+	.gl-style-editor-btn--primary.svelte-3keotf {
+		background: var(--gl-style-editor-primary);
+		color: var(--gl-style-editor-primary-foreground);
+	}
+
+	.gl-style-editor-btn--primary.svelte-3keotf:hover:not(:disabled) {
+		background: color-mix(in oklch, var(--gl-style-editor-primary) 90%, transparent);
+	}
+
+	.gl-style-editor-btn--secondary.svelte-3keotf {
+		border-color: var(--gl-style-editor-input);
+		background: var(--gl-style-editor-secondary);
+		color: var(--gl-style-editor-secondary-foreground);
+	}
+
+	.gl-style-editor-btn--secondary.svelte-3keotf:hover:not(:disabled) {
+		background: color-mix(in oklch, var(--gl-style-editor-secondary) 80%, transparent);
+	}
+
+	.gl-style-editor-segmented.svelte-r3mp9z {
+		display: flex;
+		width: 100%;
+		padding: 3px;
+		gap: 3px;
+		border: 1px solid var(--gl-style-editor-input);
+		border-radius: var(--gl-style-editor-radius-sm);
+		background: var(--gl-style-editor-muted);
+	}
+
+	.gl-style-editor-segmented__option.svelte-r3mp9z {
+		--gl-style-editor-icon-size: 16px;
+		position: relative;
+		display: flex;
+		flex: 1;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		height: 30px;
+		border-radius: calc(var(--gl-style-editor-radius-sm) - 2px);
+		color: var(--gl-style-editor-muted-foreground);
+		cursor: pointer;
+		transition:
+			background-color 0.15s,
+			color 0.15s;
+	}
+
+	.gl-style-editor-segmented__option.svelte-r3mp9z:hover {
+		color: var(--gl-style-editor-foreground);
+	}
+
+	.gl-style-editor-segmented__option.svelte-r3mp9z:has(.gl-style-editor-segmented__input:where(.svelte-r3mp9z):checked) {
+		background: var(--gl-style-editor-primary);
+		color: var(--gl-style-editor-primary-foreground);
+		box-shadow: 0 1px 3px color-mix(in oklch, var(--gl-style-editor-shadow-color) 15%, transparent);
+	}
+
+	.gl-style-editor-segmented__option.svelte-r3mp9z:has(.gl-style-editor-segmented__input:where(.svelte-r3mp9z):focus-visible) {
+		box-shadow: 0 0 0 3px color-mix(in oklch, var(--gl-style-editor-ring) 50%, transparent);
+	}
+
+	.gl-style-editor-segmented__input.svelte-r3mp9z {
+		position: absolute;
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	/* many short options, e.g. the formats */
+	.gl-style-editor-segmented--compact.svelte-r3mp9z {
+		gap: 2px;
+	}
+
+	.gl-style-editor-segmented--compact.svelte-r3mp9z .gl-style-editor-segmented__option:where(.svelte-r3mp9z) {
+		/* longer labels, e.g. GEOTIFF, take more room */
+		flex: 1 1 auto;
+		min-width: 0;
+		padding: 0 4px;
+		font-size: 12px;
+		font-weight: 500;
+	}
+
+	.gl-style-editor-segmented--compact.svelte-r3mp9z .gl-style-editor-segmented__label:where(.svelte-r3mp9z) {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.gl-style-editor-manual.svelte-1azgzkp {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+	}
+
+	.gl-style-editor-manual__toolbar.svelte-1azgzkp {
+		display: flex;
+	}
+
+	.gl-style-editor-manual__full.svelte-1azgzkp {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin-bottom: 6px;
+		color: var(--gl-style-editor-foreground);
+	}
+
+	.gl-style-editor-manual__full.svelte-1azgzkp label:where(.svelte-1azgzkp) {
+		cursor: pointer;
+	}
+
+	.gl-style-editor-manual__label-row.svelte-1azgzkp {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.gl-style-editor-manual__label.svelte-1azgzkp {
+		color: var(--gl-style-editor-foreground);
+		font-weight: 500;
+	}
+
+	.gl-style-editor-manual__text.svelte-1azgzkp {
+		width: 100%;
+		min-height: 120px;
+		height: 160px;
+		padding: 8px;
+		border: 1px solid var(--gl-style-editor-input);
+		border-radius: var(--gl-style-editor-radius-sm);
+		background: var(--gl-style-editor-input-background);
+		color: var(--gl-style-editor-foreground);
+		font-family: var(--gl-style-editor-mono-font);
+		font-size: 12px;
+		line-height: 1.5;
+		-moz-tab-size: 2;
+		  -o-tab-size: 2;
+		     tab-size: 2;
+		resize: vertical;
+	}
+
+	.gl-style-editor-manual__text--full.svelte-1azgzkp {
+		height: 320px;
+	}
+
+	.gl-style-editor-manual__text.svelte-1azgzkp:focus {
+		border-color: var(--gl-style-editor-primary);
+		outline: none;
+		box-shadow: 0 0 0 3px color-mix(in oklch, var(--gl-style-editor-ring) 50%, transparent);
+	}
+
+	.gl-style-editor-manual__error.svelte-1azgzkp {
+		margin: 0;
+		color: var(--gl-style-editor-destructive);
+		font-size: 12px;
+		overflow-wrap: anywhere;
+		white-space: pre-line;
+	}
+
+	.gl-style-editor-manual__actions.svelte-1azgzkp {
+		display: flex;
+		align-items: center;
+		justify-content: flex-end;
+		gap: 10px;
+		margin-top: 4px;
+	}
+
+	.gl-style-editor-manual__status.svelte-1azgzkp {
+		color: var(--gl-style-editor-muted-foreground);
+		font-size: 12px;
+	}
+
+	.gl-style-editor-dialog.svelte-ku7nbj {
+		position: fixed;
+		z-index: var(--gl-style-editor-z-index);
+		display: flex;
+		flex-direction: column;
+		width: min(var(--gl-style-editor-width), calc(100vw - 2 * var(--gl-style-editor-offset)));
+		max-width: none;
+		max-height: var(--gl-style-editor-max-height);
+		margin: 0;
+		padding: 0;
+		overflow: hidden;
+		border: 1px solid var(--gl-style-editor-border);
+		border-radius: var(--gl-style-editor-radius);
+		background: var(--gl-style-editor-background);
+		color: var(--gl-style-editor-foreground);
+		box-shadow: var(--gl-style-editor-shadow);
+		font-family: var(--gl-style-editor-font);
+		font-size: var(--gl-style-editor-font-size);
+		line-height: 1.4;
+	}
+
+	.gl-style-editor-dialog.svelte-ku7nbj:not([open]) {
+		display: none;
+	}
+
+	.gl-style-editor-dialog[open].svelte-ku7nbj {
+		animation: svelte-ku7nbj-gl-style-editor-in 0.15s ease-out;
+	}
+
+	@keyframes svelte-ku7nbj-gl-style-editor-in {
+		from {
+			opacity: 0;
+			transform: translateY(4px);
+		}
+		to {
+			opacity: 1;
+			transform: none;
+		}
+	}
+
+	.gl-style-editor-dialog--top-left.svelte-ku7nbj {
+		inset: var(--gl-style-editor-offset) auto auto var(--gl-style-editor-offset);
+	}
+
+	.gl-style-editor-dialog--top-right.svelte-ku7nbj {
+		inset: var(--gl-style-editor-offset) var(--gl-style-editor-offset) auto auto;
+	}
+
+	.gl-style-editor-dialog--bottom-left.svelte-ku7nbj {
+		inset: auto auto var(--gl-style-editor-offset) var(--gl-style-editor-offset);
+	}
+
+	.gl-style-editor-dialog--bottom-right.svelte-ku7nbj {
+		inset: auto var(--gl-style-editor-offset) var(--gl-style-editor-offset) auto;
+	}
+
+	/* placed in the area (the map, or the window) by `left` and `top` */
+	.gl-style-editor-dialog--placed.svelte-ku7nbj {
+		right: auto;
+		bottom: auto;
+	}
+
+	/* header */
+
+	.gl-style-editor-dialog__header.svelte-ku7nbj {
+		--gl-style-editor-icon-size: 18px;
+		display: flex;
+		flex: none;
+		align-items: flex-start;
+		gap: 10px;
+		padding: 12px 10px 10px 14px;
+		border-bottom: 1px solid var(--gl-style-editor-border);
+		cursor: move;
+		touch-action: none;
+		-webkit-user-select: none;
+		   -moz-user-select: none;
+		        user-select: none;
+	}
+
+	.gl-style-editor-dialog__header.svelte-ku7nbj > .gl-style-editor-icon--title {
+		margin-top: 2px;
+		color: var(--gl-style-editor-primary);
+	}
+
+	.gl-style-editor-dialog__heading.svelte-ku7nbj {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.gl-style-editor-dialog__title.svelte-ku7nbj {
+		margin: 0;
+		overflow: hidden;
+		font-size: 15px;
+		font-weight: 600;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.gl-style-editor-dialog__subtitle.svelte-ku7nbj {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		min-width: 0;
+		margin: 2px 0 0;
+		color: var(--gl-style-editor-muted-foreground);
+		font-size: 12px;
+	}
+
+	.gl-style-editor-dialog__type.svelte-ku7nbj {
+		flex: none;
+		padding: 0 6px;
+		border-radius: 999px;
+		background: var(--gl-style-editor-secondary);
+		color: var(--gl-style-editor-secondary-foreground);
+		font-weight: 500;
+	}
+
+	.gl-style-editor-dialog__id.svelte-ku7nbj {
+		overflow: hidden;
+		font-family: var(--gl-style-editor-mono-font);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	/* toolbar: the editor mode, and the reset button */
+
+	.gl-style-editor-dialog__tabs.svelte-ku7nbj {
+		display: flex;
+		flex: none;
+		align-items: center;
+		gap: 2px;
+		padding: 6px 10px;
+		border-bottom: 1px solid var(--gl-style-editor-border);
+		background: var(--gl-style-editor-muted);
+	}
+
+	.gl-style-editor-dialog__spacer.svelte-ku7nbj {
+		flex: 1;
+	}
+
+	/* body */
+
+	.gl-style-editor-dialog__body.svelte-ku7nbj {
+		flex: 1;
+		min-height: 0;
+		padding: 14px;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
+
+	.gl-style-editor-dialog__missing.svelte-ku7nbj {
+		margin: 0;
+		color: var(--gl-style-editor-muted-foreground);
+	}
+
+	/* mobile: along the bottom of the screen */
+	@media (max-width: 480px) {
+		.gl-style-editor-dialog.svelte-ku7nbj,
+		.gl-style-editor-dialog--placed.svelte-ku7nbj {
+			inset: auto 0 0 0 !important;
+			width: 100vw;
+			max-height: 60dvh !important;
+			border-radius: var(--gl-style-editor-radius) var(--gl-style-editor-radius) 0 0;
+		}
+
+		.gl-style-editor-dialog__header.svelte-ku7nbj {
+			cursor: default;
+		}
+	}
+
+/*
+ * Styles of maplibre-gl-legend.
+ *
+ * The legend panel is a Svelte component of the internal `@watergis/legend-ui` package. Its
+ * styles (`legend.css` of the package) are bundled into this file by Vite: they keep the class
+ * names of the plugin, and the panel is restyled with the `--maplibregl-legend-*` custom
+ * properties on `.maplibregl-legend-list` (see the README).
+ *
+ * The style editor (`showStyleEditor`) is a Svelte component of the internal
+ * `@watergis/style-editor-ui` package. Its styles are scoped to the components and bundled into
+ * this file by Vite, after the rules below.
+ *
+ * Every element of the style editor has a `gl-style-editor-*` class, and its theme is driven by
+ * the `--gl-style-editor-*` custom properties (Tailwind CSS colors as the palette, and shadcn/ui
+ * names for the roles: background, foreground, primary, muted, border, input, ring, ...), so the
+ * look is best changed with the custom properties:
+ *   .gl-style-editor-dialog {
+ *     --gl-style-editor-primary: #0f766e;
+ *     --gl-style-editor-radius: 4px;
+ *     --gl-style-editor-font: 'Inter', sans-serif;
+ *     --gl-style-editor-width: 380px;
+ *   }
+ * The scoped rules are one class more specific than their `gl-style-editor-*` class, so a rule
+ * which overrides them needs one more class too, e.g.
+ * `.gl-style-editor-dialog .gl-style-editor-btn--primary`.
+ *
+ * Light or dark: the style editor follows the `color-scheme` of the page, e.g.
+ * `:root { color-scheme: dark; }` (`light dark` follows the OS setting; a page without
+ * `color-scheme` is light).
+ *
+ * Replacing an icon of the style editor: icons are from Lucide (https://lucide.dev/icons/) and
+ * every icon is
+ *   <span class="gl-style-editor-icon gl-style-editor-icon--{key}"><svg>…</svg></span>
+ * where {key} is one of title, close, fields, manualEditor, reset, help, apply. Its size is
+ * `--gl-style-editor-icon-size`. Hide the default SVG and draw another image with a mask:
+ *   .gl-style-editor-icon--title svg { display: none; }
+ *   .gl-style-editor-icon--title {
+ *     background-color: currentColor;
+ *     mask: url('my-icon.svg') center / contain no-repeat;
+ *   }
+ */
+/* the button opening the legend panel */
+.maplibregl-legend-switcher {
+  background: url('data:image/svg+xml;charset=UTF-8,<svg height="512pt" viewBox="0 0 512 512.0005" width="512pt" xmlns="http://www.w3.org/2000/svg"><path d="m220 0h-200c-11.046875 0-20 8.953125-20 20v200c0 11.046875 8.953125 20 20 20h200c11.046875 0 20-8.953125 20-20v-200c0-11.046875-8.953125-20-20-20zm-20 200h-160v-160h160zm299.65625 73.523438c-7.472656-3.097657-16.078125-1.386719-21.796875 4.332031l-200 200c-5.722656 5.722656-7.433594 14.324219-4.335937 21.796875 3.097656 7.476562 10.386718 12.347656 18.476562 12.347656h200c11.046875 0 20-8.953125 20-20v-200c0-8.089844-4.871094-15.382812-12.34375-18.476562zm-27.65625 198.476562h-131.714844l131.714844-131.714844zm-80-232c66.167969 0 120-53.832031 120-120s-53.832031-120-120-120-120 53.832031-120 120 53.832031 120 120 120zm0-200c44.113281 0 80 35.886719 80 80s-35.886719 80-80 80-80-35.886719-80-80 35.886719-80 80-80zm-157.859375 266.144531-85.855469 85.855469 85.855469 85.855469c7.8125 7.8125 7.8125 20.476562 0 28.285156-7.808594 7.808594-20.472656 7.8125-28.28125 0l-85.859375-85.855469-85.859375 85.859375c-7.808594 7.808594-20.472656 7.808594-28.28125 0-7.8125-7.8125-7.8125-20.476562 0-28.285156l85.855469-85.859375-85.855469-85.855469c-7.8125-7.8125-7.8125-20.476562 0-28.285156 7.808594-7.8125 20.472656-7.8125 28.28125 0l85.859375 85.855469 85.859375-85.859375c7.808594-7.808594 20.472656-7.808594 28.28125 0 7.8125 7.8125 7.8125 20.476562 0 28.289062zm0 0"/></svg>');
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 70%;
+}/*$vite$:1*/

@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        format: [pmtiles, zxy]
+    steps:
+      - uses: actions/checkout@v7
+      - run: node --test
+      - name: Build a small region
+        run: >
+          make TILE_FORMAT=${{ matrix.format }} REGION=europe/andorra
+          BASE_PATH=http://localhost:5000/ TILES_URL=http://localhost:5000/zxy/
+      - name: Check the output
+        run: |
+          jq -e '.layers | length > 0' docs/style.json
+          if [ "${{ matrix.format }}" = zxy ]; then
+            jq -e '.vector_layers | length > 0' docs/tiles.json
+            test -n "$(find docs/zxy/14 -name '*.pbf' -print -quit)"
+          else
+            test "$(head -c 7 docs/region.pmtiles)" = PMTiles
+          fi

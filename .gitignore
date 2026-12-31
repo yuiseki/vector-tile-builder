@@ -1,20 +1,9 @@
-
 /tmp/**
 !/tmp/.gitkeep
 
-/docs/**
-!/docs/.gitkeep
-!/docs/.nojekyll
-!/docs/index.html
-!/docs/maplibre-gl/
-!/docs/maplibre-gl/v1.15.2/
-!/docs/maplibre-gl/v1.15.2/maplibre-gl.css
-!/docs/maplibre-gl/v1.15.2/maplibre-gl.js
-!/docs/openmaptiles/
-!/docs/openmaptiles/fonts/
-!/docs/openmaptiles/fonts/*.zip
-!/docs/openmaptiles/osm-bright-gl-style/
-!/docs/openmaptiles/osm-bright-gl-style/*.json
-!/docs/openmaptiles/osm-bright-gl-style/*.png
-!/docs/watergis/maplibre-gl-legend/v1.2.8/*.js
-!/docs/watergis/maplibre-gl-legend/v1.2.8/*.css
+# Build output
+/docs/region.pmtiles
+/docs/style.json
+/docs/tiles.json
+/docs/zxy/
+/docs/openmaptiles/fonts/*/
