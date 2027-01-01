@@ -1,5 +1,5 @@
 # Tools for `make start` and CLIP_TO_ADMIN. The tiles are made by the tilemaker image.
-FROM node:24-bookworm-slim
+FROM node:26-bookworm-slim
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends osmctools \
